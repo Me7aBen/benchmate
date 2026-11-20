@@ -1,0 +1,8 @@
+# Project overrides on top of detekt's default rules (buildUponDefaultConfig = true).
+naming:
+  FunctionNaming:
+    ignoreAnnotated:
+      - Composable
+style:
+  MagicNumber:
+    ignorePropertyDeclaration: true
