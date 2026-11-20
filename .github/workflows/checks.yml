@@ -1,0 +1,41 @@
+name: checks
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  rules:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Install cloc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq cloc
+      - name: Pushed commits follow the project rules
+        env:
+          FORBIDDEN_WORDS: ${{ secrets.FORBIDDEN_WORDS }}
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            scripts/checks/check-commits.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+          else
+            scripts/checks/check-commits.sh "${{ github.event.before }}" "${{ github.sha }}"
+          fi
+      - name: Whole tree (license, secrets, XR only in androidApp, shared code ratio)
+        env:
+          FORBIDDEN_WORDS: ${{ secrets.FORBIDDEN_WORDS }}
+        run: scripts/checks/run-all.sh
+
+  gradle:
+    runs-on: ubuntu-latest
+    if: ${{ hashFiles('gradlew') != '' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: jetbrains
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Tests, ktlint and detekt
+        run: ./gradlew check --continue

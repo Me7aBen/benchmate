@@ -1,0 +1,2 @@
+# Gradle tasks run by the pre-commit hook (one line). Full check (all detekt source sets, Android, iOS) runs in CI.
+ktlintCheck :shared:detektCommonMainSourceSet :shared:jvmTest

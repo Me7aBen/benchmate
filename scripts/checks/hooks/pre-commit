@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+# Runs before every commit, for humans and agents alike.
+set -uo pipefail
+root=$(git rev-parse --show-toplevel); cd "$root"
+. scripts/checks/lib.sh
+echo "pre-commit checks…"
+files=$(git diff --cached --name-only --diff-filter=ACMR)
+check_files "$files"
+check_added_lines "$(git diff --cached -U0 --diff-filter=ACMR)"
+[ "$ERRORS" -gt 0 ] && finish "pre-commit"
+scripts/checks/check-xr-imports.sh >/dev/null || fail "androidx.xr outside androidApp (run scripts/checks/check-xr-imports.sh)"
+# Fast Gradle checks (task list in scripts/checks/precommit-tasks.txt; empty file = skip).
+if [ -x ./gradlew ] && [ -s scripts/checks/precommit-tasks.txt ]; then
+  tasks=$(grep -v '^#' scripts/checks/precommit-tasks.txt | tr '\n' ' ')
+  if [ -n "${tasks// /}" ] && ! ./gradlew -q $tasks; then fail "gradle: $tasks"; fi
+fi
+finish "pre-commit"

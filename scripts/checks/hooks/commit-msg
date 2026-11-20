@@ -1,0 +1,7 @@
+#!/usr/bin/env bash
+# Validates the commit message (format, English, no AI co-authors, frozen stack).
+set -uo pipefail
+root=$(git rev-parse --show-toplevel); cd "$root"
+. scripts/checks/lib.sh
+check_message "$(cat "$1")" "$(git diff --cached --name-only)"
+finish "commit-msg"
