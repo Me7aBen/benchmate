@@ -17,6 +17,9 @@ dependencies {
     implementation(projects.shared)
     implementation(compose.desktop.currentOs)
     implementation(libs.kotlinx.coroutines.swing)
+
+    testImplementation(libs.kotlin.test)
+    testImplementation(libs.compose.ui.test)
 }
 
 compose.desktop {
