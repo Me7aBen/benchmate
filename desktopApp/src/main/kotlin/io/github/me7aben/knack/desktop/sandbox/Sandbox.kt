@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +28,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.ui.feedback.ProvideFeedback
+import io.github.me7aben.knack.ui.feedback.SoundToggle
 import io.github.me7aben.knack.ui.interaction.Mark
 import io.github.me7aben.knack.ui.interaction.OrderList
 import io.github.me7aben.knack.ui.interaction.TapMode
@@ -41,27 +45,35 @@ private const val CRITICAL_FLASH_MILLIS = 700L
  * The checking logic here is throwaway: the real one will come from the engine.
  */
 @Composable
-internal fun Sandbox(initialDark: Boolean = false) {
+internal fun Sandbox(
+    initialDark: Boolean = false,
+    initialMuted: Boolean = false,
+) {
     var dark by remember { mutableStateOf(initialDark) }
+    var muted by remember { mutableStateOf(initialMuted) }
     KnackTheme(darkTheme = dark) {
-        Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+        ProvideFeedback(muted = muted) {
+            Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+                Column(
+                    Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
+                    verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
-                    Text(
-                        "Knack sandbox",
-                        style = MaterialTheme.typography.headlineMedium,
-                        modifier = Modifier.weight(1f),
-                    )
-                    Text("Dark", style = MaterialTheme.typography.labelLarge)
-                    Switch(checked = dark, onCheckedChange = { dark = it }, modifier = Modifier.testTag("dark"))
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                    OrderDemo(Modifier.weight(1f))
-                    FindFaultDemo(Modifier.weight(1f))
-                    SequenceDemo(Modifier.weight(1f))
+                    Header(dark, { dark = it }, muted, { muted = it })
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        OrderDemo(Modifier.weight(1f))
+                        FindFaultDemo(Modifier.weight(1f))
+                        SequenceDemo(Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        ClassifyDemo(Modifier.weight(1f))
+                        PlaceDemo(Modifier.weight(1f))
+                        SetValueDemo(Modifier.weight(1f))
+                    }
+                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                        HoldDemo(Modifier.weight(1f))
+                        ChecklistDemo(Modifier.weight(1f))
+                        FeedbackDemo(Modifier.weight(1f))
+                    }
                 }
             }
         }
@@ -69,7 +81,22 @@ internal fun Sandbox(initialDark: Boolean = false) {
 }
 
 @Composable
-private fun DemoCard(
+private fun Header(
+    dark: Boolean,
+    onDarkChange: (Boolean) -> Unit,
+    muted: Boolean,
+    onMutedChange: (Boolean) -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+        Text("Knack sandbox", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        SoundToggle(muted, onMutedChange, Modifier.testTag("sound"))
+        Text("Dark", style = MaterialTheme.typography.labelLarge)
+        Switch(checked = dark, onCheckedChange = onDarkChange, modifier = Modifier.testTag("dark"))
+    }
+}
+
+@Composable
+internal fun DemoCard(
     title: String,
     hint: String,
     modifier: Modifier = Modifier,
@@ -85,7 +112,7 @@ private fun DemoCard(
 }
 
 @Composable
-private fun Status(
+internal fun Status(
     text: String,
     tag: String,
 ) {

@@ -92,7 +92,7 @@ class SandboxTest {
     @Test
     fun sandboxOrderDemoChecksTheOrder() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
-            setContent { Sandbox() }
+            setContent { Sandbox(initialMuted = true) }
             onNodeWithTag("order-status").assertTextEquals("Not checked")
             onNodeWithTag("order-check").performClick()
             waitForIdle()
@@ -104,7 +104,7 @@ class SandboxTest {
     @Test
     fun sandboxFindTheFault() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
-            setContent { Sandbox() }
+            setContent { Sandbox(initialMuted = true) }
             val image = onNodeWithTag("fault")
             image.tapZone(PinZones[0])
             waitForIdle()
@@ -118,7 +118,7 @@ class SandboxTest {
     @Test
     fun sandboxSequenceInDarkTheme() =
         runDesktopComposeUiTest(WIDTH, HEIGHT) {
-            setContent { Sandbox(initialDark = true) }
+            setContent { Sandbox(initialDark = true, initialMuted = true) }
             val image = onNodeWithTag("sequence")
             image.tapZone(PinZones[2]) // wrong first stop: ignored, flashes critical
             waitForIdle()
