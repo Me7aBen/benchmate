@@ -9,8 +9,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 
 /**
  * How an element is marked after the caller checks the answer. The components never decide
@@ -31,21 +31,21 @@ internal suspend fun Animatable<Float, AnimationVector1D>.shake() {
 }
 
 /**
- * Plays a haptic verdict when [marks] change: reject if any element became critical, confirm if
- * every changed element became correct. Nothing happens on the first composition.
+ * Plays a verdict through the feedback layer when [marks] change: [FeedbackEvent.Critical] if any
+ * element became critical, [FeedbackEvent.Correct] if every changed element became correct.
+ * Nothing happens on the first composition.
  */
 @Composable
-internal fun VerdictHaptics(marks: Map<String, Mark>) {
-    val haptic = LocalHapticFeedback.current
+internal fun VerdictFeedback(marks: Map<String, Mark>) {
+    val feedback = rememberFeedback()
     var previous by remember { mutableStateOf(marks) }
     LaunchedEffect(marks) {
         if (marks == previous) return@LaunchedEffect
         val changed = marks.filter { (id, mark) -> previous[id] != mark }.values
         previous = marks
         when {
-            Mark.Critical in changed -> haptic.performHapticFeedback(HapticFeedbackType.Reject)
-            changed.isNotEmpty() && changed.all { it == Mark.Correct } ->
-                haptic.performHapticFeedback(HapticFeedbackType.Confirm)
+            Mark.Critical in changed -> feedback.play(FeedbackEvent.Critical)
+            changed.isNotEmpty() && changed.all { it == Mark.Correct } -> feedback.play(FeedbackEvent.Correct)
         }
     }
 }

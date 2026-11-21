@@ -79,7 +79,7 @@ fun TapZoneImage(
     val colors = zoneColors()
     val labelStyle = MaterialTheme.typography.labelMedium
 
-    VerdictHaptics(marks)
+    VerdictFeedback(marks)
     LaunchedEffect(pulse) {
         if (pulse == null) return@LaunchedEffect
         pulseProgress.snapTo(0f)

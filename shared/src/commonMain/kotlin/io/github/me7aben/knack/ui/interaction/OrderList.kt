@@ -86,7 +86,7 @@ fun OrderList(
     val moveUp = stringResource(Res.string.order_move_up)
     val moveDown = stringResource(Res.string.order_move_down)
 
-    VerdictHaptics(marks)
+    VerdictFeedback(marks)
 
     fun moveAndReport(
         from: Int,
@@ -227,7 +227,7 @@ private fun OrderRow(
 private const val STRIPE_SPACING_FRACTION = 0.45f
 
 @Composable
-private fun SwatchChip(swatch: Swatch) {
+internal fun SwatchChip(swatch: Swatch) {
     val outline = MaterialTheme.colorScheme.outline
     Canvas(Modifier.size(width = 36.dp, height = 22.dp)) {
         val radius = CornerRadius(6.dp.toPx())
