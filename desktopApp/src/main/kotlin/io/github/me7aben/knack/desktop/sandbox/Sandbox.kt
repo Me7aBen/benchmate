@@ -54,28 +54,36 @@ internal fun Sandbox(
     KnackTheme(darkTheme = dark) {
         ProvideFeedback(muted = muted) {
             Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()).padding(24.dp),
-                    verticalArrangement = Arrangement.spacedBy(16.dp),
-                ) {
+                Column {
+                    // The header stays put, so the buddy is in view while any card below is used.
                     Header(dark, { dark = it }, muted, { muted = it })
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        OrderDemo(Modifier.weight(1f))
-                        FindFaultDemo(Modifier.weight(1f))
-                        SequenceDemo(Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        ClassifyDemo(Modifier.weight(1f))
-                        PlaceDemo(Modifier.weight(1f))
-                        SetValueDemo(Modifier.weight(1f))
-                    }
-                    Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                        HoldDemo(Modifier.weight(1f))
-                        ChecklistDemo(Modifier.weight(1f))
-                        FeedbackDemo(Modifier.weight(1f))
-                    }
+                    SandboxCards()
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun SandboxCards() {
+    Column(
+        Modifier.verticalScroll(rememberScrollState()).padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            OrderDemo(Modifier.weight(1f))
+            FindFaultDemo(Modifier.weight(1f))
+            SequenceDemo(Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            ClassifyDemo(Modifier.weight(1f))
+            PlaceDemo(Modifier.weight(1f))
+            SetValueDemo(Modifier.weight(1f))
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+            HoldDemo(Modifier.weight(1f))
+            ChecklistDemo(Modifier.weight(1f))
+            FeedbackDemo(Modifier.weight(1f))
         }
     }
 }
@@ -87,7 +95,12 @@ private fun Header(
     muted: Boolean,
     onMutedChange: (Boolean) -> Unit,
 ) {
-    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+    Row(
+        modifier = Modifier.padding(horizontal = 24.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        BuddyBadge()
         Text("Knack sandbox", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
         SoundToggle(muted, onMutedChange, Modifier.testTag("sound"))
         Text("Dark", style = MaterialTheme.typography.labelLarge)
