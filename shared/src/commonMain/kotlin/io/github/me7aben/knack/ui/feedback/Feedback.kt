@@ -9,6 +9,10 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.SharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 
 /** Plays a platform sound for a [FeedbackEvent]. */
 internal interface SoundPlayer {
@@ -29,7 +33,8 @@ internal expect fun rememberSoundPlayer(): SoundPlayer
 
 /**
  * Turns a [FeedbackEvent] into a haptic and, unless muted, a short sound. Get it with
- * [rememberFeedback]; screens call [play], the interaction components call it on verdicts.
+ * [rememberFeedback]; screens call [play], the interaction components call it on verdicts, and
+ * [events] lets others react to the same events.
  */
 @Stable
 class Feedback internal constructor(
@@ -37,11 +42,23 @@ class Feedback internal constructor(
     private val sounds: SoundPlayer,
     private val isMuted: () -> Boolean,
 ) {
+    private val played =
+        MutableSharedFlow<FeedbackEvent>(
+            extraBufferCapacity = EVENT_BUFFER,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+
+    /** Every event played, for whoever wants to react to it too (e.g. the bench buddy). */
+    val events: SharedFlow<FeedbackEvent> = played.asSharedFlow()
+
     fun play(event: FeedbackEvent) {
         haptic.performHapticFeedback(event.haptic)
         if (!isMuted()) sounds.play(event)
+        played.tryEmit(event)
     }
 }
+
+private const val EVENT_BUFFER = 16
 
 private val LocalFeedback = staticCompositionLocalOf<Feedback?> { null }
 
