@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Knack</string>
     <string name="app_tagline">Practica procedimientos técnicos, paso a paso.</string>
+    <string name="order_move_up">Subir</string>
+    <string name="order_move_down">Bajar</string>
+    <string name="sound_on">Sonido activado</string>
+    <string name="sound_off">Sonido apagado</string>
+    <string name="hold_button">Mantén</string>
 </resources>

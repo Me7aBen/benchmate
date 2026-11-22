@@ -1,4 +1,9 @@
 <resources>
     <string name="app_name">Knack</string>
     <string name="app_tagline">Practice technical procedures, step by step.</string>
+    <string name="order_move_up">Move up</string>
+    <string name="order_move_down">Move down</string>
+    <string name="sound_on">Sound on</string>
+    <string name="sound_off">Sound off</string>
+    <string name="hold_button">Hold</string>
 </resources>

@@ -4,9 +4,15 @@ on:
   push:
   pull_request:
 
+# A newer push to the same branch (or PR) cancels the run still in progress.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   rules:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
         with:
@@ -29,12 +35,27 @@ jobs:
 
   gradle:
     runs-on: ubuntu-latest
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Skips the expensive steps below when the push only touches docs, scripts or other files.
+      - name: Did Kotlin or Gradle files change?
+        id: changes
+        run: |
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            scripts/checks/needs-gradle.sh "${{ github.event.pull_request.base.sha }}" "${{ github.event.pull_request.head.sha }}"
+          else
+            scripts/checks/needs-gradle.sh "${{ github.event.before }}" "${{ github.sha }}"
+          fi
       - uses: actions/setup-java@v4
+        if: steps.changes.outputs.gradle == 'true'
         with:
           distribution: jetbrains
           java-version: 21
       - uses: gradle/actions/setup-gradle@v4
+        if: steps.changes.outputs.gradle == 'true'
       - name: Tests, ktlint and detekt
+        if: steps.changes.outputs.gradle == 'true'
         run: ./gradlew check --continue
