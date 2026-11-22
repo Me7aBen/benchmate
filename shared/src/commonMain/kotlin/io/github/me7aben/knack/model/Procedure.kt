@@ -1,0 +1,56 @@
+package io.github.me7aben.knack.model
+
+import kotlinx.serialization.Serializable
+
+/**
+ * A technical procedure written as data: the content of `procedure.json` inside an experience package.
+ * Every step is an interaction; there is no read-only step type.
+ */
+@Serializable
+data class Procedure(
+    val schemaVersion: Int,
+    val id: String,
+    val title: LocalizedText,
+    val summary: LocalizedText,
+    val steps: List<Step>,
+    /** Optional time target for the whole practice. Going over it costs points (see scoring). */
+    val timeTargetSeconds: Int? = null,
+) {
+    companion object {
+        /** The only package format version this app can read. */
+        const val SCHEMA_VERSION = 1
+    }
+}
+
+/** Text in English, with an optional Spanish version. */
+@Serializable
+data class LocalizedText(
+    val en: String,
+    val es: String? = null,
+) {
+    /** The text for [language] ("en" or "es"), falling back to English. */
+    fun forLanguage(language: String): String = if (language == "es" && es != null) es else en
+}
+
+/** Something the learner can see, move or check: a tile to order, a piece to drag, a checklist item. */
+@Serializable
+data class Choice(
+    val id: String,
+    val label: LocalizedText,
+    /** Optional image path inside the package (`images/...`). */
+    val image: String? = null,
+    /** Why this choice is wrong when it is misplaced, shown next to the mark. Mistakes are data too. */
+    val explain: LocalizedText? = null,
+)
+
+/** A tappable area of the step image in normalized coordinates (0..1), independent of resolution. */
+@Serializable
+data class Zone(
+    val id: String,
+    val left: Float,
+    val top: Float,
+    val right: Float,
+    val bottom: Float,
+    /** Why tapping here is wrong (or what is here), shown after a wrong tap. */
+    val explain: LocalizedText? = null,
+)

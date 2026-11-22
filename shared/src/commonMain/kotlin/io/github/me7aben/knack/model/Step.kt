@@ -1,0 +1,114 @@
+package io.github.me7aben.knack.model
+
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+
+/**
+ * One step of a procedure. In JSON the `type` field picks the subtype (`"order"`, `"tapZone"`…).
+ * Any step can be [critical]: a wrong answer there is a safety mistake and the practice cannot pass.
+ */
+@Serializable
+sealed interface Step {
+    val id: String
+    val instruction: LocalizedText
+    val hint: LocalizedText?
+    val critical: Boolean
+    val image: String?
+
+    /** Drag the tiles into the right order. */
+    @Serializable
+    @SerialName("order")
+    data class Order(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val items: List<Choice>,
+        val correctOrder: List<String>,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Tap the part of the image where something is (for example, the fault). */
+    @Serializable
+    @SerialName("tapZone")
+    data class TapZone(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val zones: List<Zone>,
+        val correctZoneIds: Set<String>,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Tap points of the image in the right order. */
+    @Serializable
+    @SerialName("tapSequence")
+    data class TapSequence(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val zones: List<Zone>,
+        val correctSequence: List<String>,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Drop pieces on targets: place a part, or classify it into a bin. */
+    @Serializable
+    @SerialName("dragToTarget")
+    data class DragToTarget(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val pieces: List<Choice>,
+        val targets: List<Choice>,
+        /** Piece id → target id. Every piece must be placed. */
+        val placement: Map<String, String>,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Turn a dial or move a slider to a value within a tolerance. */
+    @Serializable
+    @SerialName("setValue")
+    data class SetValue(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val min: Double,
+        val max: Double,
+        val target: Double,
+        val tolerance: Double,
+        val step: Double = 0.0,
+        val unit: String? = null,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Press and hold while a gauge fills; release inside the window (fractions 0..1 of the gauge). */
+    @Serializable
+    @SerialName("hold")
+    data class Hold(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val fillMillis: Long,
+        val windowStart: Float,
+        val windowEnd: Float,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+
+    /** Check things in the real world. Every item must be checked. */
+    @Serializable
+    @SerialName("checklist")
+    data class Checklist(
+        override val id: String,
+        override val instruction: LocalizedText,
+        val items: List<Choice>,
+        override val hint: LocalizedText? = null,
+        override val critical: Boolean = false,
+        override val image: String? = null,
+    ) : Step
+}
