@@ -46,6 +46,8 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import kotlin.math.roundToInt
 
@@ -229,6 +231,7 @@ private fun DraggablePiece(
     onDrop: (String, String?) -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     val currentOnDrop by rememberUpdatedState(onDrop)
     val currentPlacedOn by rememberUpdatedState(placedOn)
     val snap = with(LocalDensity.current) { 24.dp.toPx() }
@@ -255,7 +258,7 @@ private fun DraggablePiece(
                         },
                         onDrag = { change, amount ->
                             change.consume()
-                            if (state.move(amount, snap)) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                            if (state.move(amount, snap)) feedback.play(FeedbackEvent.Tick)
                         },
                         onDragEnd = {
                             when (val target = state.end()) {

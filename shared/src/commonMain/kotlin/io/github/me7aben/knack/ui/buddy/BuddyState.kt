@@ -59,6 +59,7 @@ data class BuddyState(
             FeedbackEvent.Error -> next(Mood.Worried, streak = 0)
             FeedbackEvent.Critical -> next(Mood.Worried, streak = 0, alarmed = true)
             FeedbackEvent.Hint -> next(Mood.Hinting, streak)
+            FeedbackEvent.Tick, FeedbackEvent.InRange -> this // Ongoing interaction, not a verdict.
         }
 
     /** Back to calm, keeping the streak. */

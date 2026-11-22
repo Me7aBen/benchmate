@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.hold_button
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NumericStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -58,7 +60,7 @@ private const val VERDICT_KEY = "hold"
  * Press and hold: a gauge fills over [fillMillis] while the button is held, and the learner lets go
  * inside the highlighted [window] (fractions of the gauge, e.g. 0.7..0.9). Generic: [onRelease] gets
  * how full the gauge was (1 means held to the end); the caller decides and passes [mark]. A haptic
- * tick tells the learner when the gauge enters the window.
+ * tick and a soft sound ([FeedbackEvent.InRange]) tell the learner when the gauge enters the window.
  */
 @Composable
 fun HoldGauge(
@@ -72,13 +74,13 @@ fun HoldGauge(
 ) {
     val progress = remember { Animatable(0f) }
     var pressed by remember { mutableStateOf(false) }
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     val shakeX = remember { Animatable(0f) }
     LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
     VerdictFeedback(mapOf(VERDICT_KEY to mark))
     LaunchedEffect(window) {
         snapshotFlow { progress.value in window }.distinctUntilChanged().drop(1).collect { inside ->
-            if (inside) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+            if (inside) feedback.play(FeedbackEvent.InRange)
         }
     }
 

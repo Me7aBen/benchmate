@@ -46,7 +46,16 @@ class ToneSynthTest {
     fun everyEventHasAShortSound() {
         FeedbackEvent.entries.forEach { event ->
             val millis = ToneSynth.samples(event.tones).size * 1000 / ToneSynth.SAMPLE_RATE
-            assertTrue(millis in 50..700, "$event lasts $millis ms")
+            val allowed = if (event.isOngoing) 5..60 else 50..700
+            assertTrue(millis in allowed, "$event lasts $millis ms")
         }
+    }
+
+    @Test
+    fun ongoingSoundsStayQuieterThanVerdicts() {
+        fun peak(event: FeedbackEvent) = ToneSynth.samples(event.tones).maxOf { abs(it.toInt()) }
+        val loudestOngoing = FeedbackEvent.entries.filter { it.isOngoing }.maxOf(::peak)
+        val quietestVerdict = FeedbackEvent.entries.filterNot { it.isOngoing }.minOf(::peak)
+        assertTrue(loudestOngoing < quietestVerdict, "ticks must not drown out verdicts")
     }
 }

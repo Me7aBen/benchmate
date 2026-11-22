@@ -24,16 +24,16 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.theme.FeedbackColors
 import io.github.me7aben.knack.ui.theme.KnackTheme
 
@@ -135,7 +135,7 @@ private fun Modifier.zoneTaps(
     onMiss: (Offset) -> Unit,
     onPulse: (point: Offset, hit: Boolean) -> Unit,
 ): Modifier {
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     val currentOnZoneTapped by rememberUpdatedState(onZoneTapped)
     val currentOnMiss by rememberUpdatedState(onMiss)
     val currentOnPulse by rememberUpdatedState(onPulse)
@@ -147,7 +147,7 @@ private fun Modifier.zoneTaps(
             val zone = hitTest(zones, point, area, minTouch = 40.dp.toPx())
             currentOnPulse(point, zone != null)
             if (zone != null) {
-                haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                feedback.play(FeedbackEvent.Tick)
                 currentOnZoneTapped(zone.id)
             } else {
                 currentOnMiss(Offset(point.x / area.width, point.y / area.height))

@@ -46,6 +46,8 @@ import androidx.compose.ui.zIndex
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.order_move_down
 import io.github.me7aben.knack.resources.order_move_up
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -144,6 +146,7 @@ private fun Modifier.reorderByDrag(
     onDropped: (List<String>) -> Unit,
 ): Modifier {
     val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     return pointerInput(enabled, order) {
         if (!enabled) return@pointerInput
         var idsAtStart = emptyList<String>()
@@ -157,7 +160,7 @@ private fun Modifier.reorderByDrag(
             onDrag = { change, amount ->
                 change.consume()
                 drag.drag(amount.y) { from, to ->
-                    if (order.move(from, to)) haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+                    if (order.move(from, to)) feedback.play(FeedbackEvent.Tick)
                 }
             },
             onDragEnd = {
