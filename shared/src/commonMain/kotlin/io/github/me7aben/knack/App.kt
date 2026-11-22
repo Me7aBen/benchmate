@@ -16,26 +16,33 @@ import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.app_name
 import io.github.me7aben.knack.resources.app_tagline
+import io.github.me7aben.knack.ui.feedback.ProvideFeedback
+import io.github.me7aben.knack.ui.feedback.SoundToggle
+import io.github.me7aben.knack.ui.feedback.rememberSoundMuted
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import org.jetbrains.compose.resources.stringResource
 
 /** Root composable shared by every platform. */
 @Composable
 fun App() {
+    val (soundMuted, setSoundMuted) = rememberSoundMuted()
     KnackTheme {
-        Surface(modifier = Modifier.fillMaxSize()) {
-            Column(
-                modifier = Modifier.safeContentPadding().fillMaxSize().padding(24.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.displayMedium)
-                Text(
-                    stringResource(Res.string.app_tagline),
-                    style = MaterialTheme.typography.bodyLarge,
-                    textAlign = TextAlign.Center,
-                )
-                Text(currentPlatform().name, style = MaterialTheme.typography.labelMedium)
+        ProvideFeedback(muted = soundMuted) {
+            Surface(modifier = Modifier.fillMaxSize()) {
+                Column(
+                    modifier = Modifier.safeContentPadding().fillMaxSize().padding(24.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(stringResource(Res.string.app_name), style = MaterialTheme.typography.displayMedium)
+                    Text(
+                        stringResource(Res.string.app_tagline),
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
+                    )
+                    Text(currentPlatform().name, style = MaterialTheme.typography.labelMedium)
+                    SoundToggle(soundMuted, setSoundMuted)
+                }
             }
         }
     }

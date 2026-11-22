@@ -2,6 +2,7 @@ package io.github.me7aben.knack.ui.feedback
 
 import android.content.Context
 import android.media.AudioAttributes
+import android.media.AudioManager
 import android.media.SoundPool
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -10,10 +11,15 @@ import java.io.File
 
 private const val MAX_STREAMS = 2
 
-/** SoundPool player. The synthesized WAVs are written once to the cache dir, then loaded. */
+/**
+ * SoundPool player. The synthesized WAVs are written once to the cache dir, then loaded. Stays
+ * quiet while the phone is in silent or vibrate mode.
+ */
 private class AndroidSoundPlayer(
     context: Context,
 ) : SoundPlayer {
+    private val audio = context.getSystemService(AudioManager::class.java)
+
     private val pool =
         SoundPool
             .Builder()
@@ -34,6 +40,7 @@ private class AndroidSoundPlayer(
         }
 
     override fun play(event: FeedbackEvent) {
+        if (audio?.ringerMode != AudioManager.RINGER_MODE_NORMAL) return
         soundIds[event]?.let { pool.play(it, 1f, 1f, 1, 0, 1f) }
     }
 
