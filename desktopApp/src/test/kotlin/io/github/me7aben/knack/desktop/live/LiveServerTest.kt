@@ -1,0 +1,171 @@
+package io.github.me7aben.knack.desktop.live
+
+import io.github.me7aben.knack.live.JoinLink
+import io.github.me7aben.knack.live.LiveClient
+import io.github.me7aben.knack.live.LiveMessage
+import io.github.me7aben.knack.live.LiveStatus
+import io.github.me7aben.knack.live.MessageType
+import io.github.me7aben.knack.live.RoomCode
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.take
+import kotlinx.coroutines.flow.toList
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import java.net.ServerSocket
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNotNull
+import kotlin.test.assertTrue
+
+/** Real server, real clients (CIO engine) over the loopback interface. */
+class LiveServerTest {
+    private val room = RoomCode.parse("0427")!!
+
+    private fun freePort(): Int = ServerSocket(0).use { it.localPort }
+
+    private fun live(block: suspend Live.() -> Unit) =
+        runBlocking {
+            val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+            val server = LiveServer(room, requestedPort = freePort())
+            server.start()
+            try {
+                withTimeout(TIMEOUT_MILLIS) { Live(scope, server).block() }
+            } finally {
+                scope.cancel()
+                server.close()
+            }
+        }
+
+    private class Live(
+        val scope: CoroutineScope,
+        var server: LiveServer,
+    ) {
+        val link get() = JoinLink("127.0.0.1", server.port, server.room)
+
+        suspend fun joined(name: String): Pair<LiveClient, String> {
+            val client = LiveClient(scope)
+            client.join(link, name)
+            val connected = client.status.first { it is LiveStatus.Connected } as LiveStatus.Connected
+            return client to connected.clientId
+        }
+
+        fun LiveClient.next(type: String): Deferred<LiveMessage> =
+            scope.async(start = CoroutineStart.UNDISPATCHED) { messages.first { it.envelope.type == type } }
+    }
+
+    @Test
+    fun twoClientsJoinTheRoomAndPingEachOther() =
+        live {
+            val (desk, deskId) = joined("Desk")
+            val (pixel, pixelId) = joined("Pixel")
+            server.participants.first { it.size == 2 }
+            assertEquals(listOf("Desk", "Pixel"), server.participants.value.map { it.name })
+
+            val pingAtPixel = with(this) { pixel.next(MessageType.PING) }
+            val pongAtDesk = with(this) { desk.next(MessageType.PONG) }
+            assertTrue(desk.ping())
+            assertEquals(deskId, pingAtPixel.await().envelope.from, "the server stamps the sender")
+            val pong = pongAtDesk.await()
+            assertEquals(pixelId, pong.envelope.from, "Pixel answered by itself")
+            assertNotNull(pong.roundTripMillis, "Desk measured the round trip")
+
+            val pingAtDesk = with(this) { desk.next(MessageType.PING) }
+            val pongAtPixel = with(this) { pixel.next(MessageType.PONG) }
+            assertTrue(pixel.ping(to = deskId))
+            assertEquals(pixelId, pingAtDesk.await().envelope.from)
+            assertEquals(deskId, pongAtPixel.await().envelope.from)
+            assertTrue(server.log.value.any { "Desk → everyone: ping" in it }, server.log.value.toString())
+        }
+
+    @Test
+    fun aPingToEveryoneMeasuresEveryAnswerAndLateComersLearnWhoIsThere() =
+        live {
+            val (desk, _) = joined("Desk")
+            val (pixel, pixelId) = joined("Pixel")
+            val late = LiveClient(scope)
+            val welcome = with(this) { late.next(MessageType.WELCOME) }
+            late.join(link, "Late")
+            val members =
+                welcome
+                    .await()
+                    .envelope.payload.jsonObject["members"]!!
+                    .jsonArray
+            assertEquals(setOf("Desk", "Pixel"), members.map { it.jsonObject["name"]!!.jsonPrimitive.content }.toSet())
+
+            val pongs =
+                scope.async(start = CoroutineStart.UNDISPATCHED) {
+                    desk.messages
+                        .filter {
+                            it.envelope.type ==
+                                MessageType.PONG
+                        }.take(2)
+                        .toList()
+                }
+            assertTrue(desk.ping())
+            val answers = pongs.await()
+            assertTrue(answers.all { it.roundTripMillis != null }, "every pong has a round trip: $answers")
+            assertTrue(answers.any { it.envelope.from == pixelId })
+            pixel.leave()
+        }
+
+    @Test
+    fun theTeacherPingsEveryoneAndSeesEachRoundTrip() =
+        live {
+            joined("Desk")
+            joined("Pixel")
+            server.pingAll()
+            val participants =
+                server.participants.first { list ->
+                    list.size == 2 &&
+                        list.all { it.roundTripMillis != null }
+                }
+            assertEquals(2, participants.size)
+        }
+
+    @Test
+    fun aWrongRoomCodeStopsWithoutRetrying() =
+        live {
+            val client = LiveClient(scope)
+            client.join(link.copy(room = RoomCode.parse("9999")!!), "Lost")
+            assertEquals(LiveStatus.WrongRoom, client.status.first { it == LiveStatus.WrongRoom })
+            assertTrue(server.participants.value.isEmpty())
+        }
+
+    @Test
+    fun withoutAServerTheClientOnlyRetriesQuietly() =
+        live {
+            val client = LiveClient(scope)
+            client.join(link.copy(port = freePort()), "Alone")
+            val status = client.status.first { it is LiveStatus.Retrying }
+            assertEquals(LiveStatus.Retrying(1), status)
+            client.leave()
+            assertEquals(LiveStatus.Idle, client.status.value)
+        }
+
+    @Test
+    fun theClientReconnectsWhenTheTeacherComesBack() =
+        live {
+            val (client, _) = joined("Desk")
+            val port = server.port
+            server.stop()
+            client.status.first { it is LiveStatus.Retrying }
+            server = LiveServer(room, requestedPort = port).also { it.start() }
+            client.status.first { it is LiveStatus.Connected }
+            server.participants.first { it.size == 1 }
+        }
+
+    private companion object {
+        const val TIMEOUT_MILLIS = 20_000L
+    }
+}
