@@ -32,16 +32,36 @@ internal object SilentSoundPlayer : SoundPlayer {
 internal expect fun rememberSoundPlayer(): SoundPlayer
 
 /**
+ * The single entry point for feedback events. Anything that is not a composable (for example the
+ * practice engine, which stays free of Compose) talks to the feedback layer through this.
+ *
+ * The practice screen gets a sink with `rememberFeedback()` and, after each `reduce`, sends what
+ * changed:
+ * - a hint was revealed → [FeedbackEvent.Hint]
+ * - a step was finished → [FeedbackEvent.StepComplete]
+ * - the procedure was finished → [FeedbackEvent.PracticeComplete]
+ * - a wrong answer that does not show up as a widget mark → [FeedbackEvent.Error]
+ *
+ * Right and critical verdicts already sound when the screen passes a `Mark` to an interaction
+ * component (see `VerdictFeedback`), so the engine must not send [FeedbackEvent.Correct] or
+ * [FeedbackEvent.Critical] for those again. The components send [FeedbackEvent.Tick] and
+ * [FeedbackEvent.InRange] themselves.
+ */
+fun interface FeedbackSink {
+    fun onEvent(event: FeedbackEvent)
+}
+
+/**
  * Turns a [FeedbackEvent] into a haptic and, unless muted, a short sound. Get it with
- * [rememberFeedback]; screens call [play], the interaction components call it on verdicts, and
- * [events] lets others react to the same events.
+ * [rememberFeedback]; screens call [play] (or [onEvent]), the interaction components call it on
+ * verdicts and while they are being used, and [events] lets others react to the same events.
  */
 @Stable
 class Feedback internal constructor(
     private val haptic: HapticFeedback,
     private val sounds: SoundPlayer,
     private val isMuted: () -> Boolean,
-) {
+) : FeedbackSink {
     private val played =
         MutableSharedFlow<FeedbackEvent>(
             extraBufferCapacity = EVENT_BUFFER,
@@ -56,13 +76,18 @@ class Feedback internal constructor(
         if (!isMuted()) sounds.play(event)
         played.tryEmit(event)
     }
+
+    override fun onEvent(event: FeedbackEvent) = play(event)
 }
 
 private const val EVENT_BUFFER = 16
 
 private val LocalFeedback = staticCompositionLocalOf<Feedback?> { null }
 
-/** Provides sound and haptic feedback to [content]. [muted] silences sounds; haptics stay. */
+/**
+ * Provides sound and haptic feedback to [content]. [muted] silences sounds; haptics stay. To let the
+ * teacher mute phones during a live class, pass `muted = soundMuted || mutedByTeacher`.
+ */
 @Composable
 fun ProvideFeedback(
     muted: Boolean,

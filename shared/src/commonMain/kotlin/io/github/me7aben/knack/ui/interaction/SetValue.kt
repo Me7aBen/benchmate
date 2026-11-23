@@ -26,15 +26,15 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.setProgress
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.FeedbackSink
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.theme.FeedbackColors
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NumericStyle
@@ -63,13 +63,13 @@ private fun notchOf(
     return ((value - range.start) / notch).roundToInt()
 }
 
-private fun HapticFeedback.tickIfNotchChanged(
+private fun FeedbackSink.tickIfNotchChanged(
     old: Float,
     new: Float,
     range: ClosedFloatingPointRange<Float>,
     step: Float,
 ) {
-    if (notchOf(old, range, step) != notchOf(new, range, step)) performHapticFeedback(HapticFeedbackType.SegmentTick)
+    if (notchOf(old, range, step) != notchOf(new, range, step)) onEvent(FeedbackEvent.Tick)
 }
 
 private fun FeedbackColors.forMark(
@@ -100,7 +100,7 @@ fun Dial(
     format: (Float) -> String = { formatValue(it, step) },
     enabled: Boolean = true,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     val currentValue by rememberUpdatedState(value)
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
@@ -110,7 +110,7 @@ fun Dial(
 
     fun update(new: Float) {
         if (new == currentValue) return
-        haptic.tickIfNotchChanged(currentValue, new, valueRange, step)
+        feedback.tickIfNotchChanged(currentValue, new, valueRange, step)
         currentOnChange(new)
     }
 
@@ -215,7 +215,7 @@ fun ValueSlider(
     format: (Float) -> String = { formatValue(it, step) },
     enabled: Boolean = true,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val feedback = rememberFeedback()
     val shakeX = remember { Animatable(0f) }
     LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
     VerdictFeedback(mapOf(VERDICT_KEY to mark))
@@ -232,7 +232,7 @@ fun ValueSlider(
                 // Material's stepped slider reports values like 11.999999; hand the caller exact steps.
                 val new = snapToStep(raw, valueRange, step)
                 if (new != value) {
-                    haptic.tickIfNotchChanged(value, new, valueRange, step)
+                    feedback.tickIfNotchChanged(value, new, valueRange, step)
                     onValueChange(new)
                 }
             },
