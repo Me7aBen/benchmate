@@ -6,6 +6,7 @@ import io.github.me7aben.knack.live.LiveMessage
 import io.github.me7aben.knack.live.LiveStatus
 import io.github.me7aben.knack.live.MessageType
 import io.github.me7aben.knack.live.RoomCode
+import io.github.me7aben.knack.ui.live.RoomNote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -85,7 +86,10 @@ class LiveServerTest {
             assertTrue(pixel.ping(to = deskId))
             assertEquals(pixelId, pingAtDesk.await().envelope.from)
             assertEquals(deskId, pongAtPixel.await().envelope.from)
-            assertTrue(server.log.value.any { "Desk → everyone: ping" in it }, server.log.value.toString())
+            assertTrue(
+                RoomNote.Relayed("Desk", null, MessageType.PING) in server.log.value,
+                server.log.value.toString(),
+            )
         }
 
     @Test

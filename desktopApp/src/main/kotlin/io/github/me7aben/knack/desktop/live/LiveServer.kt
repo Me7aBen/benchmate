@@ -5,6 +5,7 @@ import io.github.me7aben.knack.live.JoinLink
 import io.github.me7aben.knack.live.LIVE_PATH
 import io.github.me7aben.knack.live.MessageType
 import io.github.me7aben.knack.live.RoomCode
+import io.github.me7aben.knack.ui.live.RoomNote
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
 import io.ktor.server.cio.CIOApplicationEngine
@@ -82,11 +83,11 @@ class LiveServer(
     private val roundTrips = ConcurrentHashMap<String, Long>()
     private val pendingPings = ConcurrentHashMap<Long, TimeMark>()
     private val mutableParticipants = MutableStateFlow<List<Participant>>(emptyList())
-    private val mutableLog = MutableStateFlow<List<String>>(emptyList())
+    private val mutableLog = MutableStateFlow<List<RoomNote>>(emptyList())
     private var server: EmbeddedServer<CIOApplicationEngine, CIOApplicationEngine.Configuration>? = null
 
     val participants: StateFlow<List<Participant>> = mutableParticipants.asStateFlow()
-    val log: StateFlow<List<String>> = mutableLog.asStateFlow()
+    val log: StateFlow<List<RoomNote>> = mutableLog.asStateFlow()
 
     /** The port actually in use, once started. */
     var port: Int = 0
@@ -109,7 +110,7 @@ class LiveServer(
                 .first()
                 .port
         server = engine
-        note("Room $room open on port $port")
+        note(RoomNote.Opened(room.digits, port))
         return port
     }
 
@@ -118,7 +119,7 @@ class LiveServer(
         server = null
         connections.clear()
         publish()
-        note("Room closed")
+        note(RoomNote.Closed)
     }
 
     fun close() {
@@ -131,7 +132,7 @@ class LiveServer(
         val nonce = Random.nextLong()
         pendingPings[nonce] = TimeSource.Monotonic.markNow()
         if (pendingPings.size > MAX_PENDING_PINGS) pendingPings.keys.firstOrNull()?.let(pendingPings::remove)
-        note("Teacher → everyone: ping")
+        note(RoomNote.CheckedEveryone)
         broadcast(Envelope(MessageType.PING, buildJsonObject { put("nonce", nonce) }, from = TEACHER_ID))
     }
 
@@ -145,7 +146,7 @@ class LiveServer(
         val connection = Connection("c${nextId.incrementAndGet()}", name, session)
         connections[connection.id] = connection
         publish()
-        note("$name joined")
+        note(RoomNote.Joined(name))
         send(
             connection,
             Envelope(
@@ -187,7 +188,7 @@ class LiveServer(
             connections.remove(connection.id)
             roundTrips.remove(connection.id)
             publish()
-            note("$name left")
+            note(RoomNote.Left(name))
             broadcast(Envelope(MessageType.LEFT, buildJsonObject { put("clientId", connection.id) }))
         }
     }
@@ -201,7 +202,7 @@ class LiveServer(
             return
         }
         val receiver = envelope.to?.let { connections[it] }
-        note("${sender.name} → ${receiver?.name ?: "everyone"}: ${envelope.type}")
+        note(RoomNote.Relayed(sender.name, receiver?.name, envelope.type))
         if (envelope.to == null) broadcast(envelope, except = sender.id) else receiver?.let { send(it, envelope) }
     }
 
@@ -214,7 +215,7 @@ class LiveServer(
         val millis = mark.elapsedNow().inWholeMilliseconds
         roundTrips[sender.id] = millis
         publish()
-        note("${sender.name} → teacher: pong in $millis ms")
+        note(RoomNote.Answered(sender.name, millis))
     }
 
     private fun broadcast(
@@ -240,7 +241,7 @@ class LiveServer(
                 }.map { Participant(it.id, it.name, roundTrips[it.id]) }
     }
 
-    private fun note(line: String) = mutableLog.update { (it + line).takeLast(MAX_LOG) }
+    private fun note(line: RoomNote) = mutableLog.update { (it + line).takeLast(MAX_LOG) }
 }
 
 /** IPv4 addresses of this computer on the local network (Wi-Fi or cable), best first. */
