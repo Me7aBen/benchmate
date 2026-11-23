@@ -82,7 +82,8 @@ private val CardMinWidth = 150.dp
  * The home screen: kits laid on the cutting mat as paper cards, each with Practice and Exam, and
  * the optional way into a live class. Stateless: the caller passes [kits] and handles the clicks.
  * [liveClass] is shown under the join button when the learner opens it; [barAction] sits at the end
- * of the top bar (e.g. the sound toggle).
+ * of the top bar (e.g. the sound toggle). [notice] goes above the kits (e.g. kits still loading, or
+ * a kit that could not be opened).
  */
 @Composable
 fun CatalogScreen(
@@ -96,6 +97,7 @@ fun CatalogScreen(
     liveClass: (@Composable () -> Unit)? = null,
     showBuddy: Boolean = true,
     barAction: (@Composable () -> Unit)? = null,
+    notice: (@Composable () -> Unit)? = null,
 ) {
     CuttingMat(modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -110,6 +112,7 @@ fun CatalogScreen(
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionLabel(stringResource(Res.string.catalog_kits), Modifier.padding(top = 4.dp))
             }
+            notice?.let { item(span = { GridItemSpan(maxLineSpan) }) { it() } }
             if (kits.isEmpty()) {
                 item(span = { GridItemSpan(maxLineSpan) }) { EmptyCatalog() }
             }

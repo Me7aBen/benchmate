@@ -1,0 +1,143 @@
+package io.github.me7aben.knack.ui.nav
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.engine.PracticeState
+import io.github.me7aben.knack.model.Procedure
+import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.critical_what
+import io.github.me7aben.knack.resources.kit_broken_error
+import io.github.me7aben.knack.resources.kit_broken_title
+import io.github.me7aben.knack.resources.kit_loading
+import io.github.me7aben.knack.scoring.GradeScale
+import io.github.me7aben.knack.scoring.Scoring
+import io.github.me7aben.knack.ui.catalog.KitCard
+import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.practice.PracticeScreen
+import io.github.me7aben.knack.ui.practice.PracticeSession
+import io.github.me7aben.knack.ui.practice.contentLanguage
+import io.github.me7aben.knack.ui.result.CriticalNote
+import io.github.me7aben.knack.ui.result.ResultScreen
+import io.github.me7aben.knack.ui.theme.BenchPanel
+import io.github.me7aben.knack.ui.theme.KnackTheme
+import org.jetbrains.compose.resources.stringResource
+import kotlin.time.TimeSource
+
+/** The catalog card of a ready kit. */
+@Composable
+internal fun KitState.Ready.card(): KitCard {
+    val language = contentLanguage()
+    return KitCard(
+        id = kit.id,
+        title = procedure.title.forLanguage(language),
+        steps = procedure.steps.size,
+        criticalSteps = procedure.steps.count { it.critical },
+        art = kit.art,
+    )
+}
+
+/** Shown on the catalog while the kits load, and for every kit that could not be opened. */
+@Composable
+fun KitNotices(kits: List<KitState>?) {
+    val bench = KnackTheme.bench
+    if (kits == null) {
+        Text(stringResource(Res.string.kit_loading), style = KnackTheme.type.help, color = bench.help)
+        return
+    }
+    kits.filterIsInstance<KitState.Broken>().forEach { broken ->
+        BenchPanel(Modifier.fillMaxWidth().testTag("kit-broken")) {
+            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Text(stringResource(Res.string.kit_broken_title, broken.kit.folder), style = KnackTheme.type.bodyBold)
+                broken.errors.forEach { error ->
+                    Text(
+                        stringResource(Res.string.kit_broken_error, error.stepId ?: "—", error.message),
+                        style = KnackTheme.type.help,
+                        color = bench.help,
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen). */
+@Composable
+internal fun PracticeRoute(
+    screen: Screen.Practice,
+    ready: KitState.Ready,
+    muted: Boolean,
+    onMuteChange: (Boolean) -> Unit,
+    backStack: BackStack,
+    modifier: Modifier = Modifier,
+) {
+    val feedback = rememberFeedback()
+    val session =
+        remember(screen) {
+            val origin = TimeSource.Monotonic.markNow()
+            PracticeSession(ready.procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
+        }
+    PracticeScreen(
+        session = session,
+        kit = ready.kit,
+        feedback = feedback,
+        muted = muted,
+        onMuteChange = onMuteChange,
+        onClose = { backStack.pop() },
+        onFinished = {
+            backStack.replaceTop(
+                Screen.Result(screen.kitId, screen.mode, screen.attempt, session.state),
+            )
+        },
+        modifier = modifier,
+    )
+}
+
+/** The result of a finished practice: retry the same kit and mode, or go back to the catalog. */
+@Composable
+internal fun ResultRoute(
+    screen: Screen.Result,
+    scale: GradeScale,
+    backStack: BackStack,
+    modifier: Modifier = Modifier,
+) {
+    val language = contentLanguage()
+    val procedure = screen.state.procedure
+    ResultScreen(
+        procedureTitle = procedure.title.forLanguage(language),
+        score = Scoring.score(screen.state),
+        stepTitles = procedure.steps.map { it.instruction.forLanguage(language) },
+        onPracticeAgain = {
+            backStack.replaceTop(Screen.Practice(screen.kitId, screen.mode, screen.attempt + 1))
+        },
+        onBack = backStack::reset,
+        modifier = modifier.testTag("result"),
+        scale = scale,
+        criticalNote = criticalNote(screen.state, procedure, language),
+    )
+}
+
+/** What the first critical mistake was, in the package's words when the step has a hint. */
+@Composable
+private fun criticalNote(
+    state: PracticeState,
+    procedure: Procedure,
+    language: String,
+): CriticalNote? {
+    val index = state.results.indexOfFirst { it.criticalError }
+    if (index < 0) return null
+    val step = procedure.steps.first { it.id == state.results[index].stepId }
+    val stepNumber = procedure.steps.indexOf(step) + 1
+    return CriticalNote(
+        stepNumber = stepNumber,
+        stepTitle = step.instruction.forLanguage(language),
+        what = step.hint?.forLanguage(language) ?: stringResource(Res.string.critical_what),
+    )
+}
