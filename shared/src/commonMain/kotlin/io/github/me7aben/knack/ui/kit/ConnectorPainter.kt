@@ -1,4 +1,4 @@
-package io.github.me7aben.knack.desktop.sandbox
+package io.github.me7aben.knack.ui.kit
 
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -9,13 +9,16 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.painter.Painter
+import io.github.me7aben.knack.ui.interaction.Swatch
 import io.github.me7aben.knack.ui.interaction.TapZone
 
 /** A wire color; [stripe] is set for the white wires striped with a color. */
-internal data class WireColor(
+data class WireColor(
     val base: Color,
     val stripe: Color? = null,
-)
+) {
+    val swatch: Swatch get() = Swatch(base, stripe)
+}
 
 // Geometry of the drawing, in design units (the painter scales it to the real size).
 private val DesignSize = Size(800f, 420f)
@@ -54,13 +57,13 @@ private val Gold = Color(0xFFD4A537)
 private val TarnishedGold = Color(0xFF8C6A1F)
 private val Shine = Color(0x33FFFFFF)
 
-/** 0-based index of the contact drawn bent in the "find the fault" demo (pin 6). */
-internal const val BENT_PIN_INDEX = 5
+/** 0-based index of the contact drawn bent in the "find the fault" step (pin 6). */
+const val BENT_PIN_INDEX = 5
 
 private fun pinLeft(index: Int): Float = FIRST_PIN_X + index * PIN_PITCH
 
 /** One tap zone per contact, ids "1".."8", slightly larger than the contact itself. */
-internal val PinZones: List<TapZone> =
+val PinZones: List<TapZone> =
     (0 until PIN_COUNT).map { i ->
         TapZone(
             id = (i + 1).toString(),
@@ -75,7 +78,7 @@ internal val PinZones: List<TapZone> =
  * A flat drawing of an RJ45 plug seen from the front: eight gold contacts above eight wires.
  * [bentPin] (0-based) is drawn tilted and tarnished, as a defect to find.
  */
-internal class ConnectorPainter(
+class ConnectorPainter(
     private val wires: List<WireColor>,
     private val bentPin: Int? = null,
 ) : Painter() {

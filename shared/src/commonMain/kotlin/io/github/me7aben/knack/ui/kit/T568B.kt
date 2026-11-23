@@ -1,11 +1,14 @@
-package io.github.me7aben.knack.desktop.sandbox
+package io.github.me7aben.knack.ui.kit
 
 import androidx.compose.ui.graphics.Color
 import io.github.me7aben.knack.ui.interaction.OrderItem
 import io.github.me7aben.knack.ui.interaction.Swatch
 
-/** The eight wires of a T568B termination, pin 1 to pin 8. Sample data for the sandbox. */
-internal object T568B {
+/**
+ * The eight wires of a T568B termination, pin 1 to pin 8, with their colors. The RJ45 kit uses them to
+ * draw the wire swatches and the plug, until the kit has its own photos.
+ */
+object T568B {
     private val White = Color(0xFFF4F3EE)
     private val Orange = Color(0xFFE8711A)
     private val Green = Color(0xFF2E8B3E)
@@ -30,4 +33,7 @@ internal object T568B {
 
     val items: List<OrderItem> =
         wires.map { (id, label, color) -> OrderItem(id, label, Swatch(color.base, color.stripe)) }
+
+    /** The swatch of the wire [id] (`"white-orange"`, `"blue"`…), or null if it is not a T568B wire. */
+    fun swatchFor(id: String): Swatch? = ids.indexOf(id).takeIf { it >= 0 }?.let { colors[it].swatch }
 }
