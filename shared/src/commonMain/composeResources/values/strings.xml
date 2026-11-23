@@ -169,4 +169,23 @@
         <item quantity="one">day streak</item>
         <item quantity="other">day streak</item>
     </plurals>
+    <string name="practice_check">Check</string>
+    <string name="mistake_not_quite">Not quite</string>
+    <string name="mistake_too_low">Too low</string>
+    <string name="mistake_too_high">Too high</string>
+    <string name="mistake_do_items">Fix the marked items and check again.</string>
+    <string name="mistake_do_value">Move the dial and check again.</string>
+    <string name="mistake_do_tap">Look again and tap another spot.</string>
+    <string name="mistake_do_hold">Hold again and let go inside the window.</string>
+    <string name="critical_title">Critical step</string>
+    <string name="critical_what">That answer would leave the job unsafe or faulty.</string>
+    <string name="critical_why">A mistake on this step cannot be fixed later.</string>
+    <string name="critical_do">Read the explanation, then try the step again.</string>
+    <string name="kit_loading">Loading kits…</string>
+    <string name="kit_broken_title">This kit cannot be opened: %1$s</string>
+    <string name="kit_broken_error">Step %1$s: %2$s</string>
+    <string name="settings_grade_scale">Grade scale</string>
+    <string name="grade_scale_percent">%</string>
+    <string name="grade_scale_twenty">0–20</string>
+    <string name="grade_scale_letter">A–F</string>
 </resources>
