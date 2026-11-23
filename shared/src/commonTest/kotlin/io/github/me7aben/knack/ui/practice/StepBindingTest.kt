@@ -9,6 +9,7 @@ import io.github.me7aben.knack.engine.PracticeAction
 import io.github.me7aben.knack.engine.PracticeState
 import io.github.me7aben.knack.model.Choice
 import io.github.me7aben.knack.model.LocalizedText
+import io.github.me7aben.knack.model.Scenes
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.interaction.Mark
 import kotlin.test.Test
@@ -140,5 +141,16 @@ class StepBindingTest {
         val start = started(Mode.Practice, Fixtures.hold, Fixtures.checklist)
         val critical = start.submit(Answer.Released(0.2f))
         assertEquals(listOf(FeedbackEvent.Critical), StepBinding.feedbackEvents(start, critical))
+    }
+
+    @Test
+    fun thePlugSceneFillsSlotsAndAnswersWhenTheLastWireIsSeated() {
+        val wires = (1..8).map { Choice("w$it", LocalizedText("w$it")) }
+        val plug = Fixtures.order.copy(items = wires, correctOrder = wires.map { it.id }, scene = Scenes.RJ45_PLUG)
+        assertEquals(Draft.Slots(List(8) { null }), StepBinding.initialDraft(plug))
+        assertTrue(StepBinding.answersOnGesture(plug), "seating the last wire answers, no check button")
+        assertNull(StepBinding.answerFor(plug, Draft.Slots(wires.map { it.id }.dropLast(1) + null)))
+        assertEquals(Answer.Ordered(wires.map { it.id }), StepBinding.answerFor(plug, Draft.Slots(wires.map { it.id })))
+        assertTrue(!StepBinding.answersOnGesture(Fixtures.order), "without a scene the order keeps its check button")
     }
 }

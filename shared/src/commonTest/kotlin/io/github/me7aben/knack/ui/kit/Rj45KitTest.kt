@@ -1,6 +1,7 @@
 package io.github.me7aben.knack.ui.kit
 
 import io.github.me7aben.knack.model.Procedure
+import io.github.me7aben.knack.model.Scenes
 import io.github.me7aben.knack.model.Step
 import kotlinx.coroutines.test.runTest
 import kotlin.math.abs
@@ -77,6 +78,14 @@ class Rj45KitTest {
         runTest {
             val critical = loadRj45().steps.filter { it.critical }
             assertIs<Step.Hold>(critical.single())
+        }
+
+    @Test
+    fun orderingAndCrimpingHappenOnTheirScenes() =
+        runTest {
+            val steps = loadRj45().steps.associateBy { it.id }
+            assertEquals(Scenes.RJ45_PLUG, assertIs<Step.Order>(steps["t568b-order"]).scene)
+            assertEquals(Scenes.CRIMPER, assertIs<Step.Hold>(steps["crimp"]).scene)
         }
 }
 

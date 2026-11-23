@@ -17,6 +17,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.engine.Mode
+import io.github.me7aben.knack.model.Scenes
 import io.github.me7aben.knack.model.Step
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.catalog_exam
@@ -27,7 +28,6 @@ import io.github.me7aben.knack.ui.feedback.Feedback
 import io.github.me7aben.knack.ui.interaction.Checklist
 import io.github.me7aben.knack.ui.interaction.Dial
 import io.github.me7aben.knack.ui.interaction.DragToTarget
-import io.github.me7aben.knack.ui.interaction.HoldGauge
 import io.github.me7aben.knack.ui.interaction.Mark
 import io.github.me7aben.knack.ui.interaction.OrderList
 import io.github.me7aben.knack.ui.interaction.TapMode
@@ -139,7 +139,14 @@ private fun BoxScope.StepBench(
     val marks = session.marks
     val centered = Modifier.align(Alignment.Center)
     when (step) {
-        is Step.Order -> OrderBench(session, step, kit, language)
+        is Step.Order ->
+            if (step.scene ==
+                Scenes.RJ45_PLUG
+            ) {
+                PlugBench(session, step, kit, language)
+            } else {
+                OrderBench(session, step, kit, language)
+            }
         is Step.Checklist -> ChecklistBench(session, step, language)
         is Step.DragToTarget -> DragBench(session, step, language)
         is Step.SetValue ->
@@ -152,14 +159,7 @@ private fun BoxScope.StepBench(
                 mark = marks.values.firstOrNull() ?: Mark.None,
                 format = { v -> formatWithUnit(v, step) },
             )
-        is Step.Hold ->
-            HoldGauge(
-                onRelease = { session.submit(step.id, StepBinding.released(it)) },
-                window = step.windowStart..step.windowEnd,
-                modifier = centered.widthIn(max = 420.dp).testTag("step-hold"),
-                fillMillis = step.fillMillis.toInt(),
-                mark = marks.values.firstOrNull() ?: Mark.None,
-            )
+        is Step.Hold -> HoldBench(session, step, centered)
         is Step.TapZone ->
             StepImage(step, kit, centered, marks, TapMode.Single, emptyList()) {
                 session.submit(step.id, StepBinding.tapped(it))
