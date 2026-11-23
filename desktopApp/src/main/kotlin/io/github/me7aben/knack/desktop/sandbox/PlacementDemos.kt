@@ -70,7 +70,7 @@ internal fun ClassifyDemo(modifier: Modifier = Modifier) {
         Button(
             onClick = {
                 marks =
-                    placement.mapValues { (piece, bin) -> if (expected[piece] == bin) Mark.Correct else Mark.Critical }
+                    placement.mapValues { (piece, bin) -> if (expected[piece] == bin) Mark.Correct else Mark.Wrong }
             },
             modifier = Modifier.testTag("classify-check"),
         ) { Text("Check") }
@@ -120,7 +120,7 @@ internal fun PlaceDemo(modifier: Modifier = Modifier) {
                         ) {
                             Mark.Correct
                         } else {
-                            Mark.Critical
+                            Mark.Wrong
                         }
                     }
             }) { Text("Check") }

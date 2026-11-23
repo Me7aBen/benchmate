@@ -7,7 +7,6 @@ import androidx.compose.foundation.Image
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,6 +22,7 @@ import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
@@ -34,7 +34,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.toSize
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.theme.BenchColors
 import io.github.me7aben.knack.ui.theme.FeedbackColors
+import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 
 private const val DEFAULT_ASPECT_RATIO = 4f / 3f
@@ -77,7 +79,7 @@ fun TapZoneImage(
     val segmentProgress = remember { Animatable(1f) }
     val textMeasurer = rememberTextMeasurer()
     val colors = zoneColors()
-    val labelStyle = MaterialTheme.typography.labelMedium
+    val labelStyle = KnackTheme.type.label
 
     VerdictFeedback(marks)
     LaunchedEffect(pulse) {
@@ -120,10 +122,11 @@ private fun Painter.aspectRatio(): Float =
 @Composable
 private fun zoneColors() =
     ZoneColors(
-        accent = MaterialTheme.colorScheme.primary,
-        onAccent = MaterialTheme.colorScheme.onPrimary,
-        miss = MaterialTheme.colorScheme.outline,
+        accent = KnackTheme.bench.brass,
+        onAccent = KnackTheme.bench.onBrass,
+        miss = KnackTheme.bench.help,
         feedback = KnackTheme.feedback,
+        bench = KnackTheme.bench,
     )
 
 /** Turns taps into zone hits or normalized misses; [onPulse] gets every tap for the ripple. */
@@ -161,7 +164,10 @@ private class ZoneColors(
     val onAccent: Color,
     val miss: Color,
     val feedback: FeedbackColors,
+    val bench: BenchColors,
 )
+
+private const val BADGE_SIDE = 26
 
 private fun DrawScope.drawZone(
     zone: TapZone,
@@ -170,15 +176,15 @@ private fun DrawScope.drawZone(
     colors: ZoneColors,
 ) {
     val rect = zone.toRect(size)
-    val markColor =
-        when (mark) {
-            Mark.Correct -> colors.feedback.correct
-            Mark.Critical -> colors.feedback.critical
-            Mark.None -> null
+    if (mark != Mark.None) {
+        val markColor = colors.feedback.colorFor(mark, colors.accent)
+        // A common mistake is only outlined (never filled); a correct or critical zone is tinted too.
+        if (mark != Mark.Wrong) drawRect(markColor.copy(alpha = MARK_FILL_ALPHA), rect.topLeft, rect.size)
+        drawRect(markColor, rect.topLeft, rect.size, style = Stroke(MarkWidth.toPx()))
+        val side = BADGE_SIDE.dp.toPx()
+        translate(rect.right - side * BADGE_OVERHANG_X, rect.top - side * BADGE_OVERHANG_Y) {
+            drawMarkBadge(mark, side, colors.feedback, colors.bench)
         }
-    if (markColor != null) {
-        drawRect(markColor.copy(alpha = MARK_FILL_ALPHA), rect.topLeft, rect.size)
-        drawRect(markColor, rect.topLeft, rect.size, style = Stroke(3.dp.toPx()))
     } else if (showOutline) {
         drawRect(
             color = colors.accent.copy(alpha = ZONE_OUTLINE_ALPHA),
@@ -207,6 +213,7 @@ private fun DrawScope.drawPath(
     }
     val radius = 13.dp.toPx()
     stops.forEachIndexed { i, center ->
+        drawCircle(colors.bench.ink, radius + InkWidth.toPx(), center)
         drawCircle(colors.accent, radius, center)
         val label = textMeasurer.measure((i + 1).toString(), labelStyle.copy(color = colors.onAccent))
         drawText(label, topLeft = center - Offset(label.size.width / 2f, label.size.height / 2f))

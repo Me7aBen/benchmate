@@ -14,9 +14,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -34,6 +31,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -43,6 +41,7 @@ import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.hold_button
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NumericStyle
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -55,6 +54,8 @@ private const val PERCENT = 100
 private const val PRESSED_SCALE = 0.94f
 private const val WINDOW_ALPHA = 0.5f
 private const val VERDICT_KEY = "hold"
+private const val GROOVE_ALPHA = 0.25f
+private const val GROOVE_INSET = 4
 
 /**
  * Press and hold: a gauge fills over [fillMillis] while the button is held, and the learner lets go
@@ -76,7 +77,7 @@ fun HoldGauge(
     var pressed by remember { mutableStateOf(false) }
     val feedback = rememberFeedback()
     val shakeX = remember { Animatable(0f) }
-    LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
+    LaunchedEffect(mark) { if (mark.isMistake) shakeX.shake() }
     VerdictFeedback(mapOf(VERDICT_KEY to mark))
     LaunchedEffect(window) {
         snapshotFlow { progress.value in window }.distinctUntilChanged().drop(1).collect { inside ->
@@ -84,39 +85,54 @@ fun HoldGauge(
         }
     }
 
-    val scheme = MaterialTheme.colorScheme
-    val fill =
-        when (mark) {
-            Mark.Correct -> KnackTheme.feedback.correct
-            Mark.Critical -> KnackTheme.feedback.critical
-            Mark.None -> scheme.primary
-        }
-    val windowColor = scheme.tertiary.copy(alpha = WINDOW_ALPHA)
+    val bench = KnackTheme.bench
+    val fill = markColor(mark, bench.brassButton)
+    val gauge =
+        GaugeColors(
+            track = bench.panel,
+            ink = bench.ink,
+            window = KnackTheme.feedback.correct,
+            fill = fill,
+        )
     Column(
         modifier.graphicsLayer { translationX = shakeX.value },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Text("${(progress.value * PERCENT).roundToInt()} %", style = NumericStyle)
-        Canvas(Modifier.fillMaxWidth().height(20.dp)) {
-            drawGauge(progress.value, window, scheme.surfaceContainerHighest, windowColor, fill)
-        }
-        Surface(
-            shape = CircleShape,
-            color = if (pressed) scheme.primaryContainer else scheme.primary,
-            contentColor = if (pressed) scheme.onPrimaryContainer else scheme.onPrimary,
+        Text("${(progress.value * PERCENT).roundToInt()} %", style = NumericStyle, color = bench.title)
+        Canvas(Modifier.fillMaxWidth().height(28.dp)) { drawGauge(progress.value, window, gauge) }
+        // The button is a brass coin: it sinks while held.
+        Box(
+            contentAlignment = Alignment.Center,
             modifier =
                 Modifier
-                    .size(96.dp)
+                    .size(112.dp)
                     .graphicsLayer {
                         scaleX = if (pressed) PRESSED_SCALE else 1f
                         scaleY = if (pressed) PRESSED_SCALE else 1f
                     }.holdToFill(enabled, progress, fillMillis, onPressedChange = { pressed = it }, onRelease),
         ) {
-            Box(contentAlignment = Alignment.Center) { Text(label, style = MaterialTheme.typography.titleMedium) }
+            Canvas(Modifier.matchParentSize()) {
+                val r = size.minDimension / 2
+                drawCircle(bench.ink, r)
+                drawCircle(if (pressed) bench.brassShadow else bench.brassButton, r - InkWidth.toPx())
+                drawCircle(
+                    bench.ink.copy(alpha = GROOVE_ALPHA),
+                    r - InkWidth.toPx() * GROOVE_INSET,
+                    style = Stroke(2.dp.toPx()),
+                )
+            }
+            Text(label, style = KnackTheme.type.button, color = bench.onBrass)
         }
     }
 }
+
+private class GaugeColors(
+    val track: Color,
+    val ink: Color,
+    val window: Color,
+    val fill: Color,
+)
 
 /** While pressed, fills [progress] from 0 to 1 in [fillMillis]; on release reports how full it got. */
 @Composable
@@ -152,18 +168,21 @@ private fun Modifier.holdToFill(
 private fun DrawScope.drawGauge(
     progress: Float,
     window: ClosedFloatingPointRange<Float>,
-    track: Color,
-    windowColor: Color,
-    fill: Color,
+    colors: GaugeColors,
 ) {
+    val ink = InkWidth.toPx()
     val corner = CornerRadius(size.height / 2)
-    drawRoundRect(track, cornerRadius = corner)
+    drawRoundRect(colors.track, cornerRadius = corner)
     val windowWidth = (window.endInclusive - window.start) * size.width
-    drawRect(windowColor, Offset(window.start * size.width, 0f), Size(windowWidth, size.height))
-    drawRoundRect(fill, size = Size(progress * size.width, size.height), cornerRadius = corner)
+    drawRect(
+        colors.window.copy(alpha = WINDOW_ALPHA),
+        Offset(window.start * size.width, 0f),
+        Size(windowWidth, size.height),
+    )
+    drawRoundRect(colors.fill, size = Size(progress * size.width, size.height), cornerRadius = corner)
     // The window's edges go on top of the fill, so the target stays visible while the gauge fills.
     val edge = 3.dp.toPx()
-    val edgeColor = windowColor.copy(alpha = 1f)
-    drawRect(edgeColor, Offset(window.start * size.width - edge / 2, 0f), Size(edge, size.height))
-    drawRect(edgeColor, Offset(window.endInclusive * size.width - edge / 2, 0f), Size(edge, size.height))
+    drawRect(colors.window, Offset(window.start * size.width - edge / 2, 0f), Size(edge, size.height))
+    drawRect(colors.window, Offset(window.endInclusive * size.width - edge / 2, 0f), Size(edge, size.height))
+    drawRoundRect(colors.ink, cornerRadius = corner, style = Stroke(ink))
 }

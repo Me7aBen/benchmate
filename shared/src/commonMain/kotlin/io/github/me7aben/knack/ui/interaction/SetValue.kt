@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
 import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Text
@@ -35,7 +34,7 @@ import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.feedback.FeedbackSink
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
-import io.github.me7aben.knack.ui.theme.FeedbackColors
+import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NumericStyle
 import kotlin.math.PI
@@ -72,16 +71,6 @@ private fun FeedbackSink.tickIfNotchChanged(
     if (notchOf(old, range, step) != notchOf(new, range, step)) onEvent(FeedbackEvent.Tick)
 }
 
-private fun FeedbackColors.forMark(
-    mark: Mark,
-    neutral: Color,
-): Color =
-    when (mark) {
-        Mark.Correct -> correct
-        Mark.Critical -> critical
-        Mark.None -> neutral
-    }
-
 /**
  * A rotary dial the learner turns by dragging around it (mouse, finger or hand). Generic: the
  * caller owns [value] and decides if it is right, then passes [mark]. [band] highlights a range on the
@@ -105,7 +94,7 @@ fun Dial(
     val currentOnChange by rememberUpdatedState(onValueChange)
     val currentOnFinished by rememberUpdatedState(onValueChangeFinished)
     val shakeX = remember { Animatable(0f) }
-    LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
+    LaunchedEffect(mark) { if (mark.isMistake) shakeX.shake() }
     VerdictFeedback(mapOf(VERDICT_KEY to mark))
 
     fun update(new: Float) {
@@ -114,13 +103,16 @@ fun Dial(
         currentOnChange(new)
     }
 
-    val scheme = MaterialTheme.colorScheme
+    val bench = KnackTheme.bench
     val colors =
         DialColors(
-            track = scheme.outlineVariant,
-            value = KnackTheme.feedback.forMark(mark, scheme.primary),
+            track = bench.panel,
+            ink = bench.ink,
+            ticks = bench.help,
+            value = markColor(mark, bench.brassButton),
             band = KnackTheme.feedback.correct.copy(alpha = BAND_ALPHA),
-            knob = scheme.surfaceContainerHighest,
+            knob = bench.brassButton,
+            knobRing = bench.brassShadow,
         )
     Box(
         contentAlignment = Alignment.Center,
@@ -151,15 +143,18 @@ fun Dial(
                 },
     ) {
         Canvas(Modifier.matchParentSize()) { drawDial(value, valueRange, band, colors) }
-        Text(format(value), style = NumericStyle)
+        Text(format(value), style = KnackTheme.type.bodyBold, color = bench.onBrass)
     }
 }
 
 private class DialColors(
     val track: Color,
+    val ink: Color,
+    val ticks: Color,
     val value: Color,
     val band: Color,
     val knob: Color,
+    val knobRing: Color,
 )
 
 private fun DrawScope.drawDial(
@@ -173,6 +168,8 @@ private fun DrawScope.drawDial(
     val topLeft = center - Offset(radius, radius)
     val arcSize = Size(radius * 2, radius * 2)
     val style = Stroke(stroke, cap = StrokeCap.Round)
+    val outline = Stroke(stroke + InkWidth.toPx() * 2, cap = StrokeCap.Round)
+    drawArc(colors.ink, DIAL_START_DEGREES, DIAL_SWEEP_DEGREES, false, topLeft, arcSize, style = outline)
     drawArc(colors.track, DIAL_START_DEGREES, DIAL_SWEEP_DEGREES, false, topLeft, arcSize, style = style)
     val angle = dialAngleFor(value, range)
     drawArc(colors.value, DIAL_START_DEGREES, angle - DIAL_START_DEGREES, false, topLeft, arcSize, style = style)
@@ -184,12 +181,16 @@ private fun DrawScope.drawDial(
     for (i in 0..TICKS) {
         val a = (DIAL_START_DEGREES + DIAL_SWEEP_DEGREES * i / TICKS) * DEGREES_TO_RADIANS
         val dir = Offset(cos(a), sin(a))
-        drawLine(colors.track, center + dir * (radius * TICK_INNER), center + dir * (radius - stroke), 2.dp.toPx())
+        drawLine(colors.ticks, center + dir * (radius * TICK_INNER), center + dir * (radius - stroke), 2.dp.toPx())
     }
-    drawCircle(colors.knob, radius * KNOB_FRACTION)
+    // The knob is a brass coin with an ink rim and a pointer.
+    val knob = radius * KNOB_FRACTION
+    drawCircle(colors.ink, knob + InkWidth.toPx())
+    drawCircle(colors.knob, knob)
+    drawCircle(colors.knobRing, knob - InkWidth.toPx() * 2, style = Stroke(2.dp.toPx()))
     val dir = Offset(cos(angle * DEGREES_TO_RADIANS), sin(angle * DEGREES_TO_RADIANS))
     drawLine(
-        colors.value,
+        colors.ink,
         center + dir * (radius * KNOB_FRACTION * POINTER_FRACTION),
         center + dir * (radius * KNOB_FRACTION),
         4.dp.toPx(),
@@ -217,11 +218,16 @@ fun ValueSlider(
 ) {
     val feedback = rememberFeedback()
     val shakeX = remember { Animatable(0f) }
-    LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
+    LaunchedEffect(mark) { if (mark.isMistake) shakeX.shake() }
     VerdictFeedback(mapOf(VERDICT_KEY to mark))
-    val active = KnackTheme.feedback.forMark(mark, MaterialTheme.colorScheme.primary)
+    val active = markColor(mark, KnackTheme.bench.brassButton)
     val bandColor = KnackTheme.feedback.correct.copy(alpha = BAND_ALPHA)
-    val colors = SliderDefaults.colors(thumbColor = active, activeTrackColor = active)
+    val colors =
+        SliderDefaults.colors(
+            thumbColor = active,
+            activeTrackColor = active,
+            inactiveTrackColor = KnackTheme.bench.panel,
+        )
     val steps = if (step > 0f) ((valueRange.endInclusive - valueRange.start) / step).roundToInt() - 1 else 0
 
     Column(modifier.graphicsLayer { translationX = shakeX.value }, horizontalAlignment = Alignment.CenterHorizontally) {
