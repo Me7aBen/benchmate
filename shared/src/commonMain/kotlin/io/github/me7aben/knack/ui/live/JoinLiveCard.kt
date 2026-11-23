@@ -1,16 +1,20 @@
 package io.github.me7aben.knack.ui.live
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.Button
-import androidx.compose.material3.Card
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -52,10 +56,15 @@ import io.github.me7aben.knack.resources.live_ping_from
 import io.github.me7aben.knack.resources.live_pong_from
 import io.github.me7aben.knack.resources.live_port
 import io.github.me7aben.knack.resources.live_retrying
-import io.github.me7aben.knack.resources.live_room
 import io.github.me7aben.knack.resources.live_show
+import io.github.me7aben.knack.resources.live_ticket
 import io.github.me7aben.knack.resources.live_title
 import io.github.me7aben.knack.resources.live_wrong_room
+import io.github.me7aben.knack.ui.theme.BenchOutlinedButton
+import io.github.me7aben.knack.ui.theme.BrassButton
+import io.github.me7aben.knack.ui.theme.InkWidth
+import io.github.me7aben.knack.ui.theme.KnackTheme
+import io.github.me7aben.knack.ui.theme.PaperCard
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
@@ -101,16 +110,22 @@ fun JoinLiveCard(
     }
     LaunchedEffect(link) { link?.let { client.join(it, it.name ?: defaultName) } }
 
-    Card(modifier) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+    val bench = KnackTheme.bench
+    PaperCard(modifier) {
+        Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.live_title),
-                    style = MaterialTheme.typography.titleMedium,
+                    style = KnackTheme.type.bodyBold,
+                    color = bench.onPaper,
                     modifier = Modifier.weight(1f),
                 )
                 TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("live-toggle")) {
-                    Text(stringResource(if (expanded) Res.string.live_hide else Res.string.live_show))
+                    Text(
+                        stringResource(if (expanded) Res.string.live_hide else Res.string.live_show),
+                        style = KnackTheme.type.captionBold,
+                        color = bench.onPaper,
+                    )
                 }
             }
             if (expanded) {
@@ -149,61 +164,170 @@ private fun JoinForm(
     onLeave: () -> Unit,
     onPing: () -> Unit,
 ) {
+    val bench = KnackTheme.bench
     val active = status != LiveStatus.Idle && status != LiveStatus.WrongRoom
-    Text(stringResource(Res.string.live_hint), style = MaterialTheme.typography.bodyMedium)
-    OutlinedTextField(
+    Text(stringResource(Res.string.live_hint), style = KnackTheme.type.help, color = bench.onPaperMuted)
+    Text(
+        stringResource(Res.string.live_ticket),
+        style = KnackTheme.type.label,
+        color = bench.onPaperMuted,
+    )
+    RoomCodeBoxes(
+        value = form.room,
+        onValueChange = { form.room = it.filter { c -> c in '0'..'9' }.take(RoomCode.LENGTH) },
+        enabled = !active,
+        wrong = status == LiveStatus.WrongRoom,
+        modifier = Modifier.testTag("live-room"),
+    )
+    PaperField(
         value = form.host,
         onValueChange = { form.host = it.trim() },
-        label = { Text(stringResource(Res.string.live_host)) },
-        singleLine = true,
+        label = stringResource(Res.string.live_host),
         enabled = !active,
         modifier = Modifier.fillMaxWidth().testTag("live-host"),
     )
     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        OutlinedTextField(
+        PaperField(
             value = form.port,
             onValueChange = { form.port = it.filter(Char::isDigit).take(MAX_PORT_DIGITS) },
-            label = { Text(stringResource(Res.string.live_port)) },
-            singleLine = true,
+            label = stringResource(Res.string.live_port),
             enabled = !active,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+            keyboardType = KeyboardType.Number,
             modifier = Modifier.weight(1f),
         )
-        OutlinedTextField(
-            value = form.room,
-            onValueChange = { form.room = it.filter { c -> c in '0'..'9' }.take(RoomCode.LENGTH) },
-            label = { Text(stringResource(Res.string.live_room)) },
-            singleLine = true,
+        PaperField(
+            value = form.name,
+            onValueChange = { form.name = it.take(MAX_NAME) },
+            label = stringResource(Res.string.live_name),
             enabled = !active,
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
-            modifier = Modifier.weight(1f).testTag("live-room"),
+            modifier = Modifier.weight(2f),
         )
     }
-    OutlinedTextField(
-        value = form.name,
-        onValueChange = { form.name = it.take(MAX_NAME) },
-        label = { Text(stringResource(Res.string.live_name)) },
-        singleLine = true,
-        enabled = !active,
-        modifier = Modifier.fillMaxWidth(),
-    )
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (active) {
-            OutlinedButton(onClick = onLeave, modifier = Modifier.testTag("live-leave")) {
-                Text(stringResource(Res.string.live_leave))
-            }
-        } else {
-            val link = form.link
-            Button(onClick = { link?.let(onJoin) }, enabled = link != null, modifier = Modifier.testTag("live-join")) {
-                Text(stringResource(Res.string.live_join))
+    JoinButtons(status, form.link, onJoin, onLeave, onPing)
+}
+
+@Composable
+private fun JoinButtons(
+    status: LiveStatus,
+    link: JoinLink?,
+    onJoin: (JoinLink) -> Unit,
+    onLeave: () -> Unit,
+    onPing: () -> Unit,
+) {
+    val bench = KnackTheme.bench
+    val active = status != LiveStatus.Idle && status != LiveStatus.WrongRoom
+    if (active) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            BenchOutlinedButton(
+                stringResource(Res.string.live_leave),
+                onLeave,
+                Modifier.testTag("live-leave"),
+                color = bench.onPaper,
+                textColor = bench.onPaper,
+            )
+            if (status is LiveStatus.Connected) {
+                BenchOutlinedButton(
+                    stringResource(Res.string.live_ping),
+                    onPing,
+                    Modifier.testTag("live-ping"),
+                    color = bench.onPaper,
+                    textColor = bench.onPaper,
+                )
             }
         }
-        if (status is LiveStatus.Connected) {
-            OutlinedButton(onClick = onPing, modifier = Modifier.testTag("live-ping")) {
-                Text(stringResource(Res.string.live_ping))
-            }
-        }
+    } else {
+        BrassButton(
+            stringResource(Res.string.live_join),
+            onClick = { link?.let(onJoin) },
+            enabled = link != null,
+            modifier = Modifier.fillMaxWidth().testTag("live-join"),
+        )
     }
+}
+
+/** The room code typed into one ink box per digit, like a ticket. */
+@Composable
+private fun RoomCodeBoxes(
+    value: String,
+    onValueChange: (String) -> Unit,
+    enabled: Boolean,
+    wrong: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val bench = KnackTheme.bench
+    val outline = if (wrong) KnackTheme.feedback.mistake else bench.ink
+    BasicTextField(
+        value = value,
+        onValueChange = onValueChange,
+        enabled = enabled,
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.NumberPassword),
+        modifier = modifier,
+        decorationBox = {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                repeat(RoomCode.LENGTH) { i ->
+                    val current = i == value.length && enabled
+                    Box(
+                        Modifier
+                            .size(width = 56.dp, height = 68.dp)
+                            .background(if (current) bench.brassButton.copy(alpha = 0.25f) else bench.paper, BoxShape)
+                            .border(
+                                if (current) MarkWidthDp else InkWidth,
+                                if (current) bench.brass else outline,
+                                BoxShape,
+                            ),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            value.getOrNull(i)?.toString() ?: "",
+                            style = KnackTheme.type.title,
+                            color = bench.onPaper,
+                        )
+                    }
+                }
+            }
+        },
+    )
+}
+
+private val BoxShape = RoundedCornerShape(12.dp)
+private val MarkWidthDp = 3.dp
+
+/** A text field on paper: ink outline, brass when focused. */
+@Composable
+private fun PaperField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    enabled: Boolean,
+    modifier: Modifier = Modifier,
+    keyboardType: KeyboardType = KeyboardType.Text,
+) {
+    val bench = KnackTheme.bench
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        label = { Text(label, style = KnackTheme.type.smallBold) },
+        singleLine = true,
+        enabled = enabled,
+        textStyle = KnackTheme.type.body,
+        keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+        shape = RoundedCornerShape(12.dp),
+        colors =
+            OutlinedTextFieldDefaults.colors(
+                focusedTextColor = bench.onPaper,
+                unfocusedTextColor = bench.onPaper,
+                disabledTextColor = bench.onPaperMuted,
+                focusedBorderColor = bench.brass,
+                unfocusedBorderColor = bench.ink,
+                disabledBorderColor = bench.onPaperMuted,
+                focusedLabelColor = bench.onPaper,
+                unfocusedLabelColor = bench.onPaperMuted,
+                disabledLabelColor = bench.onPaperMuted,
+                cursorColor = bench.ink,
+            ),
+        modifier = modifier,
+    )
 }
 
 private const val MAX_PORT_DIGITS = 5
@@ -219,12 +343,22 @@ private fun StatusLine(status: LiveStatus) {
             is LiveStatus.Connected -> stringResource(Res.string.live_connected, status.clientId)
             LiveStatus.WrongRoom -> stringResource(Res.string.live_wrong_room)
         }
-    Text(
-        text,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier.testTag("live-status"),
-    )
+    val dot =
+        when (status) {
+            is LiveStatus.Connected -> KnackTheme.feedback.correct
+            LiveStatus.WrongRoom -> KnackTheme.feedback.mistake
+            LiveStatus.Idle -> KnackTheme.bench.onPaperMuted
+            else -> KnackTheme.bench.brass
+        }
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Box(Modifier.size(12.dp).background(dot, CircleShape).border(1.5.dp, KnackTheme.bench.ink, CircleShape))
+        Text(
+            text,
+            style = KnackTheme.type.captionBold,
+            color = KnackTheme.bench.onPaper,
+            modifier = Modifier.testTag("live-status"),
+        )
+    }
 }
 
 @Composable
@@ -242,7 +376,12 @@ private fun MessageLine(
             MessageType.LEFT -> stringResource(Res.string.live_left)
             else -> envelope.type
         }
-    Text(text, style = MaterialTheme.typography.bodySmall, modifier = Modifier.testTag("live-message"))
+    Text(
+        text,
+        style = KnackTheme.type.small,
+        color = KnackTheme.bench.onPaperMuted,
+        modifier = Modifier.testTag("live-message"),
+    )
 }
 
 /** `(clientId, name)` of the `members` listed in a welcome payload. */

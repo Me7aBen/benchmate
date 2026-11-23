@@ -2,8 +2,9 @@ package io.github.me7aben.knack.ui.interaction
 
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,10 +18,12 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -29,9 +32,13 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -48,7 +55,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import io.github.me7aben.knack.ui.theme.drawBrassTarget
 import kotlin.math.roundToInt
 
 /** A piece the learner drags onto a target. */
@@ -142,7 +151,7 @@ private fun Bins(
         targets.forEach { target ->
             DropArea(target.id, state, Modifier.weight(1f).heightIn(min = 140.dp)) {
                 Column(Modifier.padding(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text(target.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                    Text(target.label, style = KnackTheme.type.bodyBold, maxLines = 1)
                     byTarget[target.id].orEmpty().forEach { chip(it, ChipStyle.Wrapped) }
                 }
             }
@@ -183,7 +192,8 @@ private fun ImageTargets(
                     if (placed.isEmpty()) {
                         Text(
                             target.label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = KnackTheme.type.smallBold,
+                            color = KnackTheme.bench.ink,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.alpha(EMPTY_LABEL_ALPHA),
@@ -197,7 +207,10 @@ private fun ImageTargets(
     }
 }
 
-/** A region that accepts pieces; it lights up while a piece hovers over it. */
+/**
+ * A region that accepts pieces. Bins and the tray are drawers on the mat; zones on an image are
+ * brass dashed holes. While a piece hovers, the target glows brass.
+ */
 @Composable
 private fun DropArea(
     id: String,
@@ -207,18 +220,41 @@ private fun DropArea(
     content: @Composable () -> Unit,
 ) {
     val hovered = state.drag?.hovered == id
-    val scheme = MaterialTheme.colorScheme
-    val idle = if (translucent) Color.Transparent else scheme.surfaceContainerLow
-    val container by animateColorAsState(if (hovered) scheme.primaryContainer.copy(alpha = 0.85f) else idle)
-    val border by animateColorAsState(if (hovered) scheme.primary else scheme.outlineVariant)
-    Surface(
-        modifier = modifier.onGloballyPositioned { state.areas[id] = it },
-        shape = MaterialTheme.shapes.medium,
-        color = container,
-        border = BorderStroke(if (hovered) 2.dp else 1.dp, border),
-        content = content,
+    val dragging = state.drag != null
+    val bench = KnackTheme.bench
+    val idle = if (translucent) Color.Transparent else bench.panel
+    val container by animateColorAsState(
+        if (hovered &&
+            !translucent
+        ) {
+            bench.brass.copy(alpha = HOVER_FILL_ALPHA)
+        } else {
+            idle
+        },
     )
+    val outline by animateColorAsState(
+        when {
+            hovered -> bench.brass
+            translucent || dragging -> bench.brass.copy(alpha = TARGET_ALPHA)
+            else -> bench.help.copy(alpha = TARGET_ALPHA)
+        },
+    )
+    val corner = 14.dp
+    Box(
+        modifier
+            .onGloballyPositioned { state.areas[id] = it }
+            .background(container, RoundedCornerShape(corner))
+            .drawWithContent {
+                drawContent()
+                drawBrassTarget(outline, corner.toPx(), halo = hovered)
+            },
+    ) {
+        CompositionLocalProvider(LocalContentColor provides bench.title) { content() }
+    }
 }
+
+private const val HOVER_FILL_ALPHA = 0.18f
+private const val TARGET_ALPHA = 0.7f
 
 @Composable
 private fun DraggablePiece(
@@ -303,47 +339,41 @@ private fun PieceChip(
     style: ChipStyle = ChipStyle.Inline,
     elevated: Boolean = false,
 ) {
-    val feedback = KnackTheme.feedback
-    val scheme = MaterialTheme.colorScheme
-    val (container, border) =
-        when (mark) {
-            Mark.Correct -> feedback.correctContainer to feedback.correct
-            Mark.Critical -> feedback.criticalContainer to feedback.critical
-            Mark.None -> scheme.surfaceContainerHighest to scheme.outline
-        }
+    val bench = KnackTheme.bench
+    val border = markColor(mark, bench.ink)
     val shakeX = remember { Animatable(0f) }
-    LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
-    Surface(
-        modifier =
-            modifier
-                .graphicsLayer {
-                    translationX = shakeX.value
-                }.semantics { contentDescription = piece.label },
-        shape = MaterialTheme.shapes.small,
-        color = container,
-        border = BorderStroke(if (mark == Mark.None) 1.dp else 2.dp, border),
-        shadowElevation = if (elevated) 8.dp else 0.dp,
+    LaunchedEffect(mark) { if (mark.isMistake) shakeX.shake() }
+    val shape = MaterialTheme.shapes.small
+    // A lifted piece casts a bigger, offset shadow; never a blur.
+    val lift = if (elevated) 8.dp else 2.dp
+    Row(
+        modifier
+            .graphicsLayer { translationX = shakeX.value }
+            .semantics { contentDescription = piece.label }
+            .markBadge(mark)
+            .drawBehind {
+                val offset = lift.toPx()
+                translate(offset, offset) {
+                    drawOutline(shape.createOutline(size, layoutDirection, this), bench.ink.copy(alpha = SHADOW_ALPHA))
+                }
+            }.background(bench.paper, shape)
+            .border(if (mark == Mark.None) InkWidth else MarkWidth, border, shape)
+            .heightIn(min = 44.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(
-            Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            piece.swatch?.let { SwatchChip(it) }
-            if (style != ChipStyle.Compact || piece.swatch == null) {
-                Text(
-                    piece.label,
-                    style = MaterialTheme.typography.labelLarge,
-                    maxLines =
-                        if (style ==
-                            ChipStyle.Wrapped
-                        ) {
-                            2
-                        } else {
-                            1
-                        },
-                )
-            }
+        piece.swatch?.let { SwatchChip(it) }
+        if (style != ChipStyle.Compact || piece.swatch == null) {
+            Text(
+                piece.label,
+                style = KnackTheme.type.captionBold,
+                color = bench.onPaper,
+                maxLines = if (style == ChipStyle.Wrapped) 2 else 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }
+
+private const val SHADOW_ALPHA = 0.4f

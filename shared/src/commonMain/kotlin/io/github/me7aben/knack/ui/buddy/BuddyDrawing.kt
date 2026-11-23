@@ -1,219 +1,240 @@
+@file:Suppress("MagicNumber") // Coordinates in the 240 x 230 design box of the character model.
+
 package io.github.me7aben.knack.ui.buddy
 
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.drawText
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
 
-// The buddy is a small multimeter: the face is on its LCD, the selector knob turns with its mood
-// and the two probe cables are its arms. Drawn in a 200 x 240 design box, then scaled to fit.
-internal val BuddyDesignSize = Size(200f, 240f)
+/** The design box every [BuddyShape] number lives in. */
+internal val BuddyDesignSize = Size(240f, 230f)
 
-private val BodyColor = Color(0xFF2B5F7F)
-private val BodyEdge = Color(0xFF173A4F)
-private val LcdColor = Color(0xFFB9CBA6)
-private val LcdInk = Color(0xFF22301C)
-private val KnobRing = Color(0xFFC9A14A)
-private val KnobFace = Color(0xFF2F3A40)
-private val RedLead = Color(0xFFD6342C)
-private val BlackLead = Color(0xFF4A5157) // charcoal, so the "black" lead shows on dark backgrounds too
-private val ProbeTip = Color(0xFFC8CDD2)
-private val BulbGlass = Color(0xFFF6C945)
-private val BulbBase = Color(0xFF8D9CA6)
-private val Sweat = Color(0xFF8EC9F0)
-private val SparkleColors = listOf(Color(0xFFF6C945), Color(0xFF7FD9A0), Color(0xFFE8711A), Color(0xFF97CBEE))
+internal val BuddyOrange = Color(0xFFDC6F19)
+private val BuddyEdge = Color(0xFFC4561F)
+private val LeftRing = Color(0xFF7E4A9C)
+private val RightRing = Color(0xFF83C00C)
+private val Pupil = Color(0xFF111111)
+private val Sclera = Color.White
+internal val BellyInk = Color(0xFF7A3410)
+private val Shadow = Color(0x38000000)
 
-private val Body = Rect(40f, 30f, 160f, 190f)
-private val BodyCorner = CornerRadius(22f)
-private val Lcd = Rect(54f, 44f, 146f, 106f)
-private val LcdCorner = CornerRadius(8f)
-private val LeftEye = Offset(80f, 68f)
-private val RightEye = Offset(120f, 68f)
-private val EyeSize = Size(12f, 17f)
-private val MouthCenter = Offset(100f, 90f)
-private const val MOUTH_HALF_WIDTH = 13f
-private val Knob = Offset(100f, 145f)
-private const val KNOB_RADIUS = 22f
-private const val KNOB_RING = 4f
-private val Jacks = listOf(Offset(72f, 178f) to BlackLead, Offset(128f, 178f) to RedLead)
-private const val JACK_RADIUS = 6f
-private val Feet = listOf(Rect(62f, 188f, 86f, 200f), Rect(114f, 188f, 138f, 200f))
-private val LeftShoulder = Offset(40f, 128f)
-private val RightShoulder = Offset(160f, 128f)
-private const val ARM_LENGTH = 58f
-private const val ARM_WIDTH = 6f
-private const val TIP_RADIUS = 5f
-private const val INK_WIDTH = 4f
-private val Bulb = Offset(178f, 26f)
-private const val BULB_RADIUS = 13f
-private val SweatDrop = Offset(160f, 34f)
-private val SparkleSpots = listOf(Offset(18f, 30f), Offset(184f, 70f), Offset(22f, 96f), Offset(176f, 120f))
-private const val SPARKLE_ARM = 7f
-private val FootCorner = CornerRadius(4f)
-private const val EDGE_WIDTH = 3f
-private const val ARC_EYE_GROW = 4f
-private const val SMILE_START = 20f
-private const val FROWN_START = 200f
-private const val MOUTH_SWEEP = 140f
-private const val HALF_TURN = 180f
-private const val FROWN_DROP = 3f
-private const val GLOW_ALPHA = 0.3f
-private const val GLOW_SIZE = 1.4f
-private const val GLOW_PULSE = 0.25f
-private val BulbBaseOffset = Offset(-6f, 10f)
-private val BulbBaseSize = Size(12f, 9f)
-private const val SPARKLE_WIDTH = 3f
-private const val DEGREES_TO_RADIANS = (PI / 180).toFloat()
+private const val CENTER_X = 120f
 
-/** Live animation values that change the drawing. */
-internal class BuddyMotion(
+// A fixed bump per point keeps the body irregular, and always the same individual.
+private val Lumps =
+    floatArrayOf(0.015f, -0.01f, 0.012f, -0.008f, 0.01f, -0.015f, 0.008f, 0.01f, -0.012f, 0.005f, 0.015f, -0.01f)
+
+private const val EDGE_GROW = 5f
+private const val LOBE_RX = 24f
+private const val LOBE_RY = 18f
+private const val EYE_POINTS = 44
+private const val LEFT_EYE_X = 96f
+private const val RIGHT_EYE_X = 144f
+private const val LEFT_EYE_R = 21f
+private const val RIGHT_EYE_R = 27f
+private const val RING_FRACTION = 0.3f
+private const val PUPIL_TILT = -16f
+private const val DEG = (PI / 180).toFloat()
+
+/** What moves on top of the shape every frame. */
+internal class BuddyFrame(
     val blink: Float,
-    val pulse: Float,
+    val belly: BellyGlyph?,
+    val bellyText: TextLayoutResult?,
+    val sparkles: Boolean,
+    val sweat: Boolean,
 )
 
+/** Draws the buddy scaled to fit, bottom-centered. */
 internal fun DrawScope.drawBuddy(
-    pose: BuddyPose,
-    motion: BuddyMotion,
+    shape: BuddyShape,
+    frame: BuddyFrame,
 ) {
-    val factor = min(size.width / BuddyDesignSize.width, size.height / BuddyDesignSize.height)
-    val dx = (size.width - BuddyDesignSize.width * factor) / 2
-    val dy = (size.height - BuddyDesignSize.height * factor) / 2
-    translate(dx, dy) {
-        scale(factor, factor, pivot = Offset.Zero) {
-            drawArm(LeftShoulder, pose.leftArm, direction = -1f, color = BlackLead)
-            drawArm(RightShoulder, pose.rightArm, direction = 1f, color = RedLead)
-            Feet.forEach { drawRoundRect(BodyEdge, it.topLeft, it.size, FootCorner) }
-            drawRoundRect(BodyColor, Body.topLeft, Body.size, BodyCorner)
-            drawRoundRect(BodyEdge, Body.topLeft, Body.size, BodyCorner, style = Stroke(EDGE_WIDTH))
-            drawRoundRect(LcdColor, Lcd.topLeft, Lcd.size, LcdCorner)
-            drawEyes(pose.eyes, motion.blink)
-            drawMouth(pose.mouth)
-            drawKnob(pose.knob)
-            Jacks.forEach { (center, color) -> drawCircle(color, JACK_RADIUS, center) }
-            if (pose.bulb) drawBulb(motion.pulse)
-            if (pose.sweat) drawSweat()
-            if (pose.sparkles) drawSparkles(motion.pulse)
-        }
+    val scale = min(size.width / BuddyDesignSize.width, size.height / BuddyDesignSize.height)
+    val left = (size.width - BuddyDesignSize.width * scale) / 2
+    val top = size.height - BuddyDesignSize.height * scale
+    translate(left, top) {
+        scale(scale, pivot = Offset.Zero) { drawBuddyInDesignBox(shape, frame) }
     }
 }
 
-private fun DrawScope.drawArm(
-    shoulder: Offset,
-    degrees: Float,
-    direction: Float,
-    color: Color,
+private fun DrawScope.drawBuddyInDesignBox(
+    p: BuddyShape,
+    frame: BuddyFrame,
 ) {
-    val angle = degrees * DEGREES_TO_RADIANS
-    val hand = shoulder + Offset(direction * ARM_LENGTH * sin(angle), ARM_LENGTH * cos(angle))
-    val elbow = (shoulder + hand) / 2f + Offset(direction * ARM_LENGTH * 0.2f, 0f)
-    val cable =
-        Path().apply {
-            moveTo(shoulder.x, shoulder.y)
-            quadraticTo(elbow.x, elbow.y, hand.x, hand.y)
-        }
-    drawPath(cable, color, style = Stroke(ARM_WIDTH, cap = StrokeCap.Round))
-    drawCircle(ProbeTip, TIP_RADIUS, hand)
+    val lowest =
+        max(
+            p.cy + p.ry * p.bottom,
+            max(lobeCenter(p, p.leftAngle).y, lobeCenter(p, p.rightAngle).y) + LOBE_RY * p.lobeSize,
+        )
+    val shadowRx = p.rx * (1 + p.spread) * 1.08f
+    drawOval(Shadow, Offset(CENTER_X - shadowRx, lowest + 4f - 7f), Size(shadowRx * 2, 14f))
+
+    drawPath(mass(p, EDGE_GROW), BuddyEdge)
+    drawPath(mass(p, 0f), BuddyOrange)
+
+    val eyeY = p.cy - p.ry * 0.14f * p.top + p.dent * 0.35f
+    drawEye(Offset(LEFT_EYE_X, eyeY + 5f), LEFT_EYE_R, LeftRing, p, outerSign = -1f, blink = frame.blink)
+    drawEye(Offset(RIGHT_EYE_X, eyeY - 1f), RIGHT_EYE_R, RightRing, p, outerSign = 1f, blink = frame.blink)
+
+    val bellyCenter = Offset(CENTER_X, p.cy + p.ry * 0.62f * p.bottom)
+    when (frame.belly) {
+        BellyGlyph.Check -> drawBellyCheck(bellyCenter)
+        is BellyGlyph.Sign ->
+            frame.bellyText?.let {
+                drawText(it, topLeft = bellyCenter - Offset(it.size.width / 2f, it.size.height / 2f))
+            }
+        null -> Unit
+    }
+    if (frame.sparkles || p.happy > 0.5f) {
+        drawSparkle(Offset(42f, 66f), 14f)
+        drawSparkle(Offset(200f, 47f), 10f)
+    }
+    if (frame.sweat) drawSweat(Offset(CENTER_X + p.rx * 0.95f, p.cy - p.ry * 0.75f))
 }
 
-private fun DrawScope.drawEyes(
-    eyes: Eyes,
+/** Body and both lobes as one silhouette, grown by [grow] for the painted edge. */
+private fun mass(
+    p: BuddyShape,
+    grow: Float,
+): Path {
+    val body = bodyPath(p.copy(rx = p.rx + grow, ry = p.ry + grow))
+    val withLeft = Path().apply { op(body, lobe(p, p.leftAngle, grow), PathOperation.Union) }
+    return Path().apply { op(withLeft, lobe(p, p.rightAngle, grow), PathOperation.Union) }
+}
+
+/** A closed Catmull-Rom curve through 12 bumped points around the body. */
+private fun bodyPath(p: BuddyShape): Path {
+    val n = Lumps.size
+    val points =
+        List(n) { i ->
+            val t = i.toFloat() / n * 2 * PI.toFloat() - PI.toFloat() / 2
+            val s = sin(t)
+            val c = cos(t)
+            val k = 1 + Lumps[i]
+            var x = CENTER_X + c * p.rx * k * (1 + if (s > 0) p.spread * s else 0f) + if (s < 0) p.lean * -s else 0f
+            var y = p.cy + s * p.ry * k * if (s > 0) p.bottom else p.top
+            if (i == 0) y += p.dent
+            if (i == 1 || i == n - 1) y += p.dent * 0.35f
+            x = x.coerceIn(0f, BuddyDesignSize.width)
+            Offset(x, y)
+        }
+    return Path().apply {
+        moveTo(points[0].x, points[0].y)
+        for (i in 0 until n) {
+            val a = points[(i - 1 + n) % n]
+            val b = points[i]
+            val c = points[(i + 1) % n]
+            val e = points[(i + 2) % n]
+            cubicTo(
+                b.x + (c.x - a.x) / 6,
+                b.y + (c.y - a.y) / 6,
+                c.x - (e.x - b.x) / 6,
+                c.y - (e.y - b.y) / 6,
+                c.x,
+                c.y,
+            )
+        }
+        close()
+    }
+}
+
+private fun lobeCenter(
+    p: BuddyShape,
+    degrees: Float,
+) = Offset(
+    CENTER_X + cos(degrees * DEG) * p.rx * p.lobeDistance,
+    p.cy + sin(degrees * DEG) * p.ry * p.lobeDistance,
+)
+
+/** A flipper: an ellipse sitting on the body at [degrees], turned to follow the outline. */
+private fun lobe(
+    p: BuddyShape,
+    degrees: Float,
+    grow: Float,
+): Path {
+    val rx = LOBE_RX * p.lobeSize + grow
+    val ry = LOBE_RY * p.lobeSize + grow
+    return Path().apply {
+        addOval(Rect(-rx, -ry, rx, ry))
+        transform(Matrix().apply { rotateZ(degrees) })
+        translate(lobeCenter(p, degrees))
+    }
+}
+
+/**
+ * The eye outline: a circle whose top is cut by a slanted line, so the ring follows the cut.
+ * [outerSign] says which side is the outer one (-1 left eye, 1 right eye).
+ */
+private fun eyePath(
+    center: Offset,
+    r: Float,
+    cut: Float,
+    slope: Float,
+    outerSign: Float,
+): Path =
+    Path().apply {
+        for (i in 0 until EYE_POINTS) {
+            val t = i.toFloat() / EYE_POINTS * 2 * PI.toFloat()
+            val x = center.x + cos(t) * r
+            var y = center.y + sin(t) * r
+            val outer = (x - center.x) / r * outerSign
+            val line = center.y - r + cut * 2 * r + slope * r * 0.55f * outer
+            if (y < line) y = line
+            if (i == 0) moveTo(x, y) else lineTo(x, y)
+        }
+        close()
+    }
+
+private fun DrawScope.drawEye(
+    center: Offset,
+    r: Float,
+    ring: Color,
+    p: BuddyShape,
+    outerSign: Float,
     blink: Float,
 ) {
-    listOf(LeftEye, RightEye).forEach { center ->
-        when (eyes) {
-            Eyes.Arcs ->
-                drawArc(
-                    LcdInk,
-                    startAngle = 200f,
-                    sweepAngle = 140f,
-                    useCenter = false,
-                    topLeft = center - Offset(EyeSize.width / 2 + 2, EyeSize.width / 2),
-                    size = Size(EyeSize.width + ARC_EYE_GROW, EyeSize.width + ARC_EYE_GROW),
-                    style = Stroke(INK_WIDTH, cap = StrokeCap.Round),
-                )
-            else -> {
-                val grow = if (eyes == Eyes.Wide) 1.25f else 1f
-                val eye = Size(EyeSize.width * grow, EyeSize.height * grow * blink.coerceAtLeast(0.1f))
-                drawOval(LcdInk, center - Offset(eye.width / 2, eye.height / 2), eye)
+    val blinking = blink > p.cut
+    val cut = max(p.cut, blink)
+    val outline = eyePath(center, r, cut, if (blinking) 0f else p.slope, outerSign)
+    drawPath(outline, Sclera)
+    if (p.happy > 0.5f) {
+        val arc =
+            Path().apply {
+                moveTo(center.x - r * 0.45f, center.y + r * 0.22f)
+                quadraticTo(center.x, center.y - r * 0.6f, center.x + r * 0.45f, center.y + r * 0.22f)
+            }
+        drawPath(arc, Pupil, style = Stroke(r * 0.24f, cap = StrokeCap.Round))
+    } else {
+        val gx = p.gazeX * r * 0.3f
+        val gy = p.gazeY * r * 0.3f + cut * r * 0.55f
+        val pupilCenter = Offset(center.x + gx, center.y + gy + r * 0.1f)
+        clipPath(outline) {
+            rotate(PUPIL_TILT, pupilCenter) {
+                val prx = r * 0.6f * p.pupil
+                val pry = r * 0.46f * p.pupil
+                drawOval(Pupil, pupilCenter - Offset(prx, pry), Size(prx * 2, pry * 2))
             }
         }
     }
-}
-
-private fun DrawScope.drawMouth(mouth: Mouth) {
-    val left = MouthCenter - Offset(MOUTH_HALF_WIDTH, 0f)
-    val box = Size(MOUTH_HALF_WIDTH * 2, MOUTH_HALF_WIDTH)
-    val ink = Stroke(INK_WIDTH, cap = StrokeCap.Round)
-    when (mouth) {
-        Mouth.Line -> drawLine(LcdInk, left, MouthCenter + Offset(MOUTH_HALF_WIDTH, 0f), INK_WIDTH, StrokeCap.Round)
-        Mouth.Smile ->
-            drawArc(
-                LcdInk,
-                SMILE_START,
-                MOUTH_SWEEP,
-                false,
-                left - Offset(0f, box.height / 2),
-                box,
-                style = ink,
-            )
-        Mouth.Grin -> drawArc(LcdInk, 0f, HALF_TURN, true, left - Offset(0f, box.height / 2), box)
-        Mouth.Frown ->
-            drawArc(
-                LcdInk,
-                FROWN_START,
-                MOUTH_SWEEP,
-                false,
-                left + Offset(0f, box.height / FROWN_DROP),
-                box,
-                style = ink,
-            )
-        Mouth.Oh -> drawCircle(LcdInk, MOUTH_HALF_WIDTH / 2, MouthCenter, style = ink)
-    }
-}
-
-private fun DrawScope.drawKnob(degrees: Float) {
-    drawCircle(KnobRing, KNOB_RADIUS, Knob)
-    drawCircle(KnobFace, KNOB_RADIUS - KNOB_RING, Knob)
-    rotate(degrees, pivot = Knob) {
-        drawLine(KnobRing, Knob, Knob - Offset(0f, KNOB_RADIUS - KNOB_RING - 2f), INK_WIDTH, StrokeCap.Round)
-    }
-}
-
-private fun DrawScope.drawBulb(pulse: Float) {
-    val glow = 1f + pulse * GLOW_PULSE
-    drawCircle(BulbGlass.copy(alpha = GLOW_ALPHA), BULB_RADIUS * glow * GLOW_SIZE, Bulb)
-    drawCircle(BulbGlass, BULB_RADIUS, Bulb)
-    drawRoundRect(BulbBase, Bulb + BulbBaseOffset, BulbBaseSize, CornerRadius(2f))
-}
-
-private fun DrawScope.drawSweat() {
-    val drop =
-        Path().apply {
-            moveTo(SweatDrop.x, SweatDrop.y)
-            quadraticTo(SweatDrop.x + 9f, SweatDrop.y + 14f, SweatDrop.x, SweatDrop.y + 18f)
-            quadraticTo(SweatDrop.x - 9f, SweatDrop.y + 14f, SweatDrop.x, SweatDrop.y)
-            close()
-        }
-    drawPath(drop, Sweat)
-}
-
-private fun DrawScope.drawSparkles(pulse: Float) {
-    SparkleSpots.forEachIndexed { i, spot ->
-        val arm = SPARKLE_ARM * (0.6f + 0.4f * ((pulse + i * 0.25f) % 1f))
-        val color = SparkleColors[i % SparkleColors.size]
-        drawLine(color, spot - Offset(arm, 0f), spot + Offset(arm, 0f), SPARKLE_WIDTH, StrokeCap.Round)
-        drawLine(color, spot - Offset(0f, arm), spot + Offset(0f, arm), SPARKLE_WIDTH, StrokeCap.Round)
-    }
+    drawPath(outline, ring, style = Stroke(r * RING_FRACTION, join = StrokeJoin.Round))
 }

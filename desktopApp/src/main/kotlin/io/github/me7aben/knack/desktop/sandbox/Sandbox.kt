@@ -155,7 +155,7 @@ private fun OrderDemo(modifier: Modifier = Modifier) {
                 onClick = {
                     marks =
                         order.withIndex().associate { (i, id) ->
-                            id to if (id == T568B.ids[i]) Mark.Correct else Mark.Critical
+                            id to if (id == T568B.ids[i]) Mark.Correct else Mark.Wrong
                         }
                 },
                 modifier = Modifier.testTag("order-check"),

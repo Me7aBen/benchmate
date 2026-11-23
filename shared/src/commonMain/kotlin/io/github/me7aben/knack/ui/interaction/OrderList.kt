@@ -3,20 +3,21 @@ package io.github.me7aben.knack.ui.interaction
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
@@ -27,13 +28,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -48,6 +52,7 @@ import io.github.me7aben.knack.resources.order_move_down
 import io.github.me7aben.knack.resources.order_move_up
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import org.jetbrains.compose.resources.stringResource
 
@@ -181,59 +186,75 @@ private fun OrderRow(
     dragging: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val feedback = KnackTheme.feedback
-    val scheme = MaterialTheme.colorScheme
-    val container by animateColorAsState(
-        when {
-            mark == Mark.Correct -> feedback.correctContainer
-            mark == Mark.Critical -> feedback.criticalContainer
-            dragging -> scheme.primaryContainer
-            else -> scheme.surfaceContainerLow
-        },
-    )
+    val bench = KnackTheme.bench
     val borderColor by animateColorAsState(
-        when (mark) {
-            Mark.Correct -> feedback.correct
-            Mark.Critical -> feedback.critical
-            Mark.None -> if (dragging) scheme.primary else scheme.outlineVariant
-        },
+        if (mark == Mark.None && dragging) bench.brass else markColor(mark, bench.ink),
     )
-    val elevation by animateDpAsState(if (dragging) 8.dp else 0.dp)
+    // Lifted pieces cast a hard, offset shadow (never a blur) and grow a little.
+    val lift by animateDpAsState(if (dragging) 8.dp else 3.dp)
     val shakeX = remember { Animatable(0f) }
-    LaunchedEffect(mark) { if (mark == Mark.Critical) shakeX.shake() }
+    LaunchedEffect(mark) { if (mark.isMistake) shakeX.shake() }
+    val shape = MaterialTheme.shapes.medium
 
-    Surface(
-        modifier = modifier.fillMaxWidth().graphicsLayer { translationX = shakeX.value },
-        shape = MaterialTheme.shapes.medium,
-        color = container,
-        border = BorderStroke(if (mark != Mark.None || dragging) 2.dp else 1.dp, borderColor),
-        shadowElevation = elevation,
+    Row(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .semantics(mergeDescendants = true) {}
+                .graphicsLayer {
+                    translationX = shakeX.value
+                    scaleX = if (dragging) LIFTED_SCALE else 1f
+                    scaleY = if (dragging) LIFTED_SCALE else 1f
+                }.markBadge(mark)
+                .drawBehind {
+                    val offset = lift.toPx()
+                    translate(offset, offset) {
+                        drawOutline(
+                            shape.createOutline(size, layoutDirection, this),
+                            bench.ink.copy(alpha = SHADOW_ALPHA),
+                        )
+                    }
+                }.background(bench.paper, shape)
+                .border(if (mark != Mark.None || dragging) MarkWidth else InkWidth, borderColor, shape)
+                .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                text = position.toString(),
-                style = MaterialTheme.typography.labelLarge,
-                color = scheme.onSurfaceVariant,
-                modifier = Modifier.width(20.dp),
-            )
-            item.swatch?.let { SwatchChip(it) }
-            Text(item.label, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
-            DragHandle(scheme.onSurfaceVariant)
-        }
+        PositionDot(position)
+        item.swatch?.let { SwatchChip(it) }
+        Text(
+            item.label,
+            style = KnackTheme.type.body,
+            color = bench.onPaper,
+            modifier = Modifier.weight(1f),
+        )
+        DragHandle(bench.onPaperMuted)
+    }
+}
+
+private const val LIFTED_SCALE = 1.03f
+private const val SHADOW_ALPHA = 0.4f
+
+/** The slot number in a small ink circle, like the numbered channels of a connector. */
+@Composable
+private fun PositionDot(position: Int) {
+    val bench = KnackTheme.bench
+    Box(
+        Modifier.size(30.dp).border(2.dp, bench.ink, CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(position.toString(), style = KnackTheme.type.smallBold, color = bench.onPaper)
     }
 }
 
 private const val STRIPE_SPACING_FRACTION = 0.45f
 
+/** A short piece of wire (solid or striped) with an ink outline. */
 @Composable
 internal fun SwatchChip(swatch: Swatch) {
-    val outline = MaterialTheme.colorScheme.outline
-    Canvas(Modifier.size(width = 36.dp, height = 22.dp)) {
-        val radius = CornerRadius(6.dp.toPx())
+    val ink = KnackTheme.bench.ink
+    Canvas(Modifier.size(width = 44.dp, height = 22.dp)) {
+        val radius = CornerRadius(size.height / 2)
         val shape = Path().apply { addRoundRect(RoundRect(0f, 0f, size.width, size.height, radius)) }
         clipPath(shape) {
             drawRect(swatch.color)
@@ -251,7 +272,7 @@ internal fun SwatchChip(swatch: Swatch) {
                 }
             }
         }
-        drawRoundRect(outline, cornerRadius = radius, style = Stroke(1.dp.toPx()))
+        drawRoundRect(ink, cornerRadius = radius, style = Stroke(2.dp.toPx()))
     }
 }
 

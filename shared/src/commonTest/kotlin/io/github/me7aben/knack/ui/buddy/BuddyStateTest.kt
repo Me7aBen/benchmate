@@ -76,12 +76,39 @@ class BuddyStateTest {
     }
 
     @Test
-    fun posesMatchTheMood() {
-        assertTrue(poseFor(BuddyState(Mood.Hinting)).bulb)
-        assertTrue(poseFor(BuddyState(Mood.Worried)).sweat)
-        assertEquals(Mouth.Oh, poseFor(BuddyState(Mood.Worried, alarmed = true)).mouth)
-        val party = poseFor(BuddyState(Mood.Celebrating))
-        assertTrue(party.sparkles && party.leftArm > 90f && party.rightArm > 90f, "arms up when celebrating")
-        assertFalse(poseFor(BuddyState()).let { it.bulb || it.sweat || it.sparkles }, "calm has no extras")
+    fun facesFollowTheRules() {
+        assertEquals(Expression.Calm, expressionFor(BuddyState()))
+        assertEquals(Expression.Focus, expressionFor(BuddyState().focus(true)))
+        assertEquals(Expression.Happy, expressionFor(BuddyState().after(FeedbackEvent.Correct)))
+        assertEquals(Expression.Party, expressionFor(BuddyState().after(FeedbackEvent.PracticeComplete)))
+        assertEquals(Expression.Worried, expressionFor(BuddyState().after(FeedbackEvent.Error)))
+        assertEquals(Expression.Sad, expressionFor(BuddyState().after(FeedbackEvent.Critical)))
+        assertEquals(Expression.Hint, expressionFor(BuddyState().after(FeedbackEvent.Hint)))
+    }
+
+    @Test
+    fun focusSurvivesEventsAndOnlyShowsWhenCalm() {
+        val focused = BuddyState().focus(true).after(FeedbackEvent.Error)
+        assertTrue(focused.focused)
+        assertEquals(Expression.Worried, expressionFor(focused))
+        assertEquals(Expression.Focus, expressionFor(focused.settle()))
+    }
+
+    @Test
+    fun theBellyShowsShortSigns() {
+        assertEquals(BellyGlyph.Check, bellyFor(BuddyState().after(FeedbackEvent.Correct)))
+        assertEquals(BellyGlyph.Sign("?"), bellyFor(BuddyState().after(FeedbackEvent.Hint)))
+        assertNull(bellyFor(BuddyState()))
+    }
+
+    @Test
+    fun shapesBlendAndHappyEyesSnapHalfway() {
+        val calm = Expression.Calm.shape
+        val party = Expression.Party.shape
+        assertEquals(calm, calm.lerp(party, 0f))
+        assertEquals(party.rx, calm.lerp(party, 1f).rx)
+        assertEquals(0f, calm.lerp(party, 0.4f).happy)
+        assertEquals(1f, calm.lerp(party, 0.6f).happy)
+        assertTrue(calm.lerp(Expression.Sad.shape, 2f).cut <= 1f, "an overshooting spring never over-closes the eyes")
     }
 }

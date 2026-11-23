@@ -1,38 +1,55 @@
 package io.github.me7aben.knack.ui.live
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.live_address
+import io.github.me7aben.knack.resources.live_benches
+import io.github.me7aben.knack.resources.live_class_label
+import io.github.me7aben.knack.resources.live_log
 import io.github.me7aben.knack.resources.live_menu_room
 import io.github.me7aben.knack.resources.live_menu_teacher
+import io.github.me7aben.knack.resources.live_more_can_join
 import io.github.me7aben.knack.resources.live_no_network
-import io.github.me7aben.knack.resources.live_participants
+import io.github.me7aben.knack.resources.live_phones_joined
 import io.github.me7aben.knack.resources.live_ping_all
 import io.github.me7aben.knack.resources.live_room_code
 import io.github.me7aben.knack.resources.live_scan
 import io.github.me7aben.knack.resources.live_waiting_students
 import io.github.me7aben.knack.resources.live_window_title
+import io.github.me7aben.knack.ui.theme.BenchPanel
+import io.github.me7aben.knack.ui.theme.BrassButton
+import io.github.me7aben.knack.ui.theme.CuttingMat
+import io.github.me7aben.knack.ui.theme.KnackTheme
+import io.github.me7aben.knack.ui.theme.PaperCard
+import io.github.me7aben.knack.ui.theme.SectionLabel
+import io.github.me7aben.knack.ui.theme.drawBrassTarget
 import org.jetbrains.compose.resources.stringResource
 
 /** Someone in the teacher's room, as the panel shows them. */
@@ -44,12 +61,16 @@ data class RoomParticipant(
 )
 
 private const val LOG_LINES = 12
-private val CodeLetterSpacing = 6.sp
+private val BenchMinWidth = 180.dp
+private val CodeLetterSpacing = 4.sp
+
+private val DeskPadding = 28.dp
 
 /**
- * The teacher's view of the live room: the code and address to share, a QR code with the join link,
- * who is in the room (with the round trip of their last answer) and a short log. Pure UI: the server
- * that feeds it lives in the desktop app.
+ * The teacher's view of the live room, on the cutting mat: the room code on a paper ticket with the
+ * QR code of the join link, how many phones joined, one bench card per student (with the round trip
+ * of their last answer) and a short activity log. Pure UI: the server that feeds it lives in the
+ * desktop app.
  */
 @Composable
 fun LiveRoomPanel(
@@ -57,71 +78,173 @@ fun LiveRoomPanel(
     joinUri: String?,
     address: String?,
     participants: List<RoomParticipant>,
-    log: List<String>,
+    log: List<RoomNote>,
     onPingAll: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Row(modifier.padding(24.dp), horizontalArrangement = Arrangement.spacedBy(32.dp)) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(stringResource(Res.string.live_room_code), style = MaterialTheme.typography.titleMedium)
+    val bench = KnackTheme.bench
+    CuttingMat(modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().padding(DeskPadding)) {
+            RoomHeader(room, joinUri, address, participants.size)
+            Spacer(Modifier.height(24.dp))
+            Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    SectionLabel(stringResource(Res.string.live_benches))
+                    LazyVerticalGrid(
+                        columns = GridCells.Adaptive(BenchMinWidth),
+                        horizontalArrangement = Arrangement.spacedBy(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        items(participants, key = { it.id }) { BenchCard(it) }
+                        item { EmptyBench(room, waiting = participants.isEmpty()) }
+                    }
+                }
+                BenchPanel(Modifier.width(340.dp)) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        SectionLabel(stringResource(Res.string.live_log))
+                        log.takeLast(LOG_LINES).forEach {
+                            Text(it.text(), style = KnackTheme.type.small, color = bench.help)
+                        }
+                    }
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            BrassButton(
+                stringResource(Res.string.live_ping_all),
+                onPingAll,
+                enabled = participants.isNotEmpty(),
+                modifier = Modifier.testTag("live-ping-all"),
+            )
+        }
+    }
+}
+
+/** Where to join (address, ticket with the code and QR) and how many phones are in. */
+@Composable
+private fun RoomHeader(
+    room: String,
+    joinUri: String?,
+    address: String?,
+    count: Int,
+) {
+    val bench = KnackTheme.bench
+    Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(
-                room,
-                style = MaterialTheme.typography.displayLarge.copy(letterSpacing = CodeLetterSpacing),
-                modifier = Modifier.testTag("live-room-code"),
+                stringResource(Res.string.live_class_label),
+                style = KnackTheme.type.label,
+                color = bench.brass,
             )
             Text(
                 address?.let { stringResource(Res.string.live_address) + ": " + it }
                     ?: stringResource(Res.string.live_no_network),
-                style = MaterialTheme.typography.bodyLarge,
+                style = KnackTheme.type.title,
+                color = bench.title,
             )
-            if (joinUri != null) {
-                // White behind the code in both themes: phone cameras read dark-on-light best.
-                Surface(color = Color.White, shape = MaterialTheme.shapes.medium) {
-                    Image(
-                        rememberQrCodePainter(joinUri),
-                        contentDescription = joinUri,
-                        modifier = Modifier.padding(12.dp).size(220.dp),
-                    )
-                }
-                Text(stringResource(Res.string.live_scan), style = MaterialTheme.typography.labelLarge)
-            }
         }
-        Column(Modifier.width(360.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        RoomTicket(room, joinUri)
+        Column(horizontalAlignment = Alignment.End) {
             Text(
-                stringResource(Res.string.live_participants, participants.size),
-                style = MaterialTheme.typography.titleLarge,
+                count.toString(),
+                style = KnackTheme.type.title,
+                color = bench.title,
                 modifier = Modifier.testTag("live-count"),
             )
-            if (participants.isEmpty()) {
-                Text(
-                    stringResource(Res.string.live_waiting_students),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(
+                stringResource(Res.string.live_phones_joined),
+                style = KnackTheme.type.help,
+                color = bench.help,
+            )
+        }
+    }
+}
+
+/** The room code on a paper ticket, with the QR code of the join link. */
+@Composable
+private fun RoomTicket(
+    room: String,
+    joinUri: String?,
+) {
+    val bench = KnackTheme.bench
+    PaperCard {
+        Row(
+            Modifier.padding(16.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            if (joinUri != null) {
+                // White behind the code: phone cameras read dark-on-light best.
+                Image(
+                    rememberQrCodePainter(joinUri),
+                    contentDescription = stringResource(Res.string.live_scan),
+                    modifier = Modifier.background(Color.White).padding(6.dp).size(120.dp),
                 )
             }
-            participants.forEach { ParticipantRow(it) }
-            Button(
-                onClick = onPingAll,
-                enabled = participants.isNotEmpty(),
-                modifier = Modifier.testTag("live-ping-all"),
-            ) {
-                Text(stringResource(Res.string.live_ping_all))
-            }
-            HorizontalDivider()
-            log.takeLast(LOG_LINES).forEach {
-                Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+            Column {
+                Text(
+                    stringResource(Res.string.live_room_code),
+                    style = KnackTheme.type.label,
+                    color = bench.onPaperMuted,
+                )
+                Text(
+                    room,
+                    style = KnackTheme.type.grade.copy(letterSpacing = CodeLetterSpacing),
+                    color = bench.brassShadow,
+                    modifier = Modifier.testTag("live-room-code"),
+                )
+                if (joinUri != null) {
+                    Text(
+                        stringResource(Res.string.live_scan),
+                        style = KnackTheme.type.smallBold,
+                        color = bench.onPaper,
+                    )
+                }
             }
         }
     }
 }
 
+/** One student's bench: their name and the round trip of their last answer. */
 @Composable
-private fun ParticipantRow(participant: RoomParticipant) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Text(participant.name, style = MaterialTheme.typography.bodyLarge, modifier = Modifier.weight(1f))
+private fun BenchCard(participant: RoomParticipant) {
+    val bench = KnackTheme.bench
+    PaperCard(Modifier.fillMaxWidth().height(96.dp)) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(participant.name, style = KnackTheme.type.bodyBold, color = bench.onPaper, maxLines = 1)
+            Text(
+                participant.roundTripMillis?.let { "$it ms" } ?: "—",
+                style = KnackTheme.type.smallBold,
+                color = bench.onPaperMuted,
+            )
+        }
+    }
+}
+
+/** A free bench, drawn as a dashed outline: where the next student will appear. */
+@Composable
+private fun EmptyBench(
+    room: String,
+    waiting: Boolean,
+) {
+    val outline = KnackTheme.bench.help
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(96.dp)
+            .drawBehind { drawBrassTarget(outline.copy(alpha = 0.6f), 14.dp.toPx(), halo = false) }
+            .padding(12.dp),
+        contentAlignment = Alignment.Center,
+    ) {
         Text(
-            participant.roundTripMillis?.let { "$it ms" } ?: "—",
-            style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            if (waiting) {
+                stringResource(Res.string.live_waiting_students)
+            } else {
+                stringResource(Res.string.live_more_can_join, room)
+            },
+            style = KnackTheme.type.help,
+            color = KnackTheme.bench.help,
+            textAlign = TextAlign.Center,
         )
     }
 }
