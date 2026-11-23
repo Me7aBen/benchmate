@@ -1,17 +1,22 @@
 package io.github.me7aben.knack.desktop.sandbox
 
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import androidx.compose.ui.unit.Density
 import io.github.me7aben.knack.App
@@ -28,6 +33,9 @@ import io.github.me7aben.knack.ui.interaction.Checklist
 import io.github.me7aben.knack.ui.interaction.ChecklistItem
 import io.github.me7aben.knack.ui.interaction.Mark
 import io.github.me7aben.knack.ui.interaction.OrderList
+import io.github.me7aben.knack.ui.kit.CrimperGeometry
+import io.github.me7aben.knack.ui.kit.CrimperScene
+import io.github.me7aben.knack.ui.kit.Rj45PlugScene
 import io.github.me7aben.knack.ui.kit.T568B
 import io.github.me7aben.knack.ui.learn.CapsuleScreen
 import io.github.me7aben.knack.ui.learn.KitPathScreen
@@ -61,6 +69,7 @@ import io.github.me7aben.knack.ui.theme.KnackTheme
 import java.io.File
 import java.util.Locale
 import javax.imageio.ImageIO
+import kotlin.random.Random
 import kotlin.test.AfterTest
 import kotlin.test.Test
 
@@ -90,6 +99,12 @@ class DesignCompareTest {
         render(out, "class-close", DESK_W, DESK_H, 1f) { classClose(s) }
         render(out, "teacher-room", DESK_W * 2, DESK_H * 2, 2f) { teacherRoom() }
         runDesktopComposeUiTest(width = PHONE_W, height = PHONE_H) {
+            setContent { Phone { KnackTheme { crimpStep(s) } } }
+            squeezeCrimper(CRIMP_CAPTURE_FRACTION)
+            save(out, "step-crimp")
+            onNodeWithTag("crimper").performTouchInput { up() }
+        }
+        runDesktopComposeUiTest(width = PHONE_W, height = PHONE_H) {
             setContent { Phone { App() } }
             onNodeWithTag("catalog-join").performClick()
             onNodeWithTag("live-toggle").performClick()
@@ -113,6 +128,36 @@ class DesignCompareTest {
         save(out, name)
     }
 
+    /** The critical crimp step on the crimper scene, as in the bench reference. */
+    @Composable
+    private fun crimpStep(s: Sample) =
+        PracticeStepFrame(
+            StepHeader(
+                title = s("Crimp it: squeeze the handles", "Crimpa: aprieta los mangos"),
+                caption = s("Fully seated before crimping", "Bien asentado antes de crimpar"),
+                index = 6,
+                total = 8,
+                critical = true,
+                criticalSteps = setOf(6),
+            ),
+            BuddyState().focus(true),
+            muted = false,
+            actions = StepActions(onClose = {}, onMuteChange = {}, onHint = {}),
+        ) {
+            CrimperScene(window = CRIMP_WINDOW, onRelease = {}, modifier = Modifier.fillMaxSize().testTag("crimper"))
+        }
+
+    /** Presses the crimper's knob and drags it [fraction] of the way, without letting go. */
+    private fun ComposeUiTest.squeezeCrimper(fraction: Float) {
+        onNodeWithTag("crimper").performTouchInput {
+            val (scale, offset) = CrimperGeometry.fit(Size(width.toFloat(), height.toFloat()))
+            val knob = offset + CrimperGeometry.KnobOpen * scale
+            down(knob)
+            moveBy(Offset(-CrimperGeometry.TRAVEL * scale * fraction, 0f))
+        }
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
+    }
+
     @Composable
     private fun Phone(content: @Composable () -> Unit) =
         CompositionLocalProvider(LocalDensity provides Density(PHONE_DENSITY)) { content() }
@@ -127,7 +172,7 @@ class DesignCompareTest {
         val header =
             StepHeader(
                 title = s("Slide each wire into its slot", "Pon cada cable en su ranura"),
-                caption = s("T568B · pin 1 at the top", "T568B · el pin 1 arriba"),
+                caption = s("T568B · pin 1 on the left", "T568B · el pin 1 a la izquierda"),
                 index = 3,
                 total = 8,
                 criticalSteps = setOf(6),
@@ -140,7 +185,13 @@ class DesignCompareTest {
             },
             "step" to {
                 PracticeStepFrame(header, BuddyState().focus(true), muted = false, actions = actions) {
-                    OrderList(wires, onOrderChanged = {}, modifier = Modifier.fillMaxWidth())
+                    Rj45PlugScene(
+                        wires.shuffled(Random(SHUFFLE_SEED)),
+                        slots = T568B.ids.take(4) + List(4) { null },
+                        onSlotsChange = {},
+                        modifier = Modifier.fillMaxSize(),
+                        highlightSlot = 4,
+                    )
                 }
             },
             "step-mistake" to {
@@ -156,11 +207,18 @@ class DesignCompareTest {
                         ),
                     belly = BellyGlyph.Sign("−2"),
                 ) {
-                    OrderList(
+                    val swapped =
+                        T568B.ids.toMutableList().apply {
+                            this[2] = T568B.ids[5]
+                            this[5] = T568B.ids[2]
+                        }
+                    Rj45PlugScene(
                         wires,
-                        onOrderChanged = {},
-                        marks = mapOf(T568B.ids[2] to Mark.Wrong, T568B.ids[5] to Mark.Wrong),
-                        modifier = Modifier.fillMaxWidth(),
+                        slots = swapped,
+                        onSlotsChange = {},
+                        modifier = Modifier.fillMaxSize(),
+                        slotMarks = mapOf(2 to Mark.Wrong, 5 to Mark.Wrong),
+                        checked = true,
                     )
                 }
             },
@@ -466,6 +524,9 @@ class DesignCompareTest {
 
     private companion object {
         const val PHONE_DENSITY = 2f
+        const val SHUFFLE_SEED = 7
+        const val CRIMP_CAPTURE_FRACTION = 0.8f
+        val CRIMP_WINDOW = 0.72f..0.86f
         const val PHONE_W = 780
         const val PHONE_H = 1688
         const val DESK_W = 1440

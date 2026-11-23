@@ -188,4 +188,13 @@
     <string name="grade_scale_percent">%</string>
     <string name="grade_scale_twenty">0–20</string>
     <string name="grade_scale_letter">A–F</string>
+    <string name="plug_place">Place %1$s on pin %2$d</string>
+    <string name="plug_pin_state">Pin %1$d: %2$s</string>
+    <string name="plug_pin_empty">empty</string>
+    <string name="plug_cable_print">CAT 6 UTP 24AWG</string>
+    <string name="crimper_click">CLICK</string>
+    <string name="crimper_too_soft">Too soft</string>
+    <string name="crimper_too_hard">Too hard</string>
+    <string name="crimper_die">8P DIE CAVITY</string>
+    <string name="crimper_description">Crimping tool, squeezed %1$d%%. Drag the knob toward the other handle.</string>
 </resources>

@@ -188,4 +188,13 @@
     <string name="grade_scale_percent">%</string>
     <string name="grade_scale_twenty">0–20</string>
     <string name="grade_scale_letter">A–F</string>
+    <string name="plug_place">Poner %1$s en el pin %2$d</string>
+    <string name="plug_pin_state">Pin %1$d: %2$s</string>
+    <string name="plug_pin_empty">vacío</string>
+    <string name="plug_cable_print">CAT 6 UTP 24AWG</string>
+    <string name="crimper_click">CLIC</string>
+    <string name="crimper_too_soft">Muy suave</string>
+    <string name="crimper_too_hard">Muy fuerte</string>
+    <string name="crimper_die">MATRIZ 8P</string>
+    <string name="crimper_description">Crimpadora, apretada al %1$d%%. Arrastra la perilla hacia el otro mango.</string>
 </resources>
