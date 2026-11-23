@@ -16,7 +16,9 @@ import platform.Foundation.create
 
 /** AVAudioPlayer player. The ambient category respects the silent switch and mixes with other audio. */
 @OptIn(ExperimentalForeignApi::class)
-private class IosSoundPlayer : SoundPlayer {
+private class IosSoundPlayer(
+    private val custom: Map<FeedbackEvent, ByteArray>,
+) : SoundPlayer {
     private val players = mutableMapOf<FeedbackEvent, AVAudioPlayer?>()
 
     init {
@@ -27,7 +29,7 @@ private class IosSoundPlayer : SoundPlayer {
     override fun play(event: FeedbackEvent) {
         val player =
             players.getOrPut(event) {
-                AVAudioPlayer(data = event.wav().toNSData(), error = null).also { it.prepareToPlay() }
+                AVAudioPlayer(data = custom.soundFor(event).toNSData(), error = null).also { it.prepareToPlay() }
             } ?: return
         player.currentTime = 0.0
         player.play()
@@ -43,4 +45,5 @@ private class IosSoundPlayer : SoundPlayer {
 private fun ByteArray.toNSData(): NSData = usePinned { NSData.create(bytes = it.addressOf(0), length = size.convert()) }
 
 @Composable
-internal actual fun rememberSoundPlayer(): SoundPlayer = remember { IosSoundPlayer() }
+internal actual fun rememberSoundPlayer(custom: Map<FeedbackEvent, ByteArray>): SoundPlayer =
+    remember(custom) { IosSoundPlayer(custom) }

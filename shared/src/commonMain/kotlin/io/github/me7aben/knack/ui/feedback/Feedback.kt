@@ -3,9 +3,13 @@ package io.github.me7aben.knack.ui.feedback
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -27,9 +31,12 @@ internal object SilentSoundPlayer : SoundPlayer {
     override fun release() = Unit
 }
 
-/** The platform sound player (SoundPool, AVAudioPlayer or javax.sound), released with the composition. */
+/**
+ * The platform sound player (SoundPool, AVAudioPlayer or javax.sound), released with the
+ * composition. [custom] are the sound files that replace synthesized tones (see [CustomSounds]).
+ */
 @Composable
-internal expect fun rememberSoundPlayer(): SoundPlayer
+internal expect fun rememberSoundPlayer(custom: Map<FeedbackEvent, ByteArray>): SoundPlayer
 
 /**
  * The single entry point for feedback events. Anything that is not a composable (for example the
@@ -94,7 +101,9 @@ fun ProvideFeedback(
     content: @Composable () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
-    val sounds = rememberSoundPlayer()
+    var custom by remember { mutableStateOf(emptyMap<FeedbackEvent, ByteArray>()) }
+    LaunchedEffect(Unit) { custom = CustomSounds.load() }
+    val sounds = rememberSoundPlayer(custom)
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     val currentMuted = rememberUpdatedState(muted)
     val feedback = remember(haptic, sounds) { Feedback(haptic, sounds) { currentMuted.value } }
