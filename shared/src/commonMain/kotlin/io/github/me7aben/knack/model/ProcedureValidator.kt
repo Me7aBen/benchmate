@@ -15,12 +15,13 @@ data class ValidationError(
  * Rules (see ProcedureValidatorTest):
  * - schemaVersion must be [Procedure.SCHEMA_VERSION]
  * - at least one step; step ids are unique
- * - Order: correctOrder is a permutation of the item ids
+ * - Order: correctOrder is a permutation of the item ids; a scene must be one of [Scenes.forOrder],
+ *   and [Scenes.RJ45_PLUG] needs exactly [Scenes.RJ45_PLUG_SLOTS] items
  * - TapZone: correctZoneIds is not empty and only uses existing zones
  * - TapSequence: correctSequence is not empty and only uses existing zones
  * - DragToTarget: every piece is placed, on an existing target
  * - SetValue: min < max, target inside min..max, tolerance >= 0
- * - Hold: fillMillis > 0 and 0 <= windowStart < windowEnd <= 1
+ * - Hold: fillMillis > 0 and 0 <= windowStart < windowEnd <= 1; a scene must be one of [Scenes.forHold]
  * - Checklist: at least one item
  */
 object ProcedureValidator {
@@ -59,11 +60,25 @@ object ProcedureValidator {
         }
 
     private fun orderProblem(step: Step.Order): String? =
-        if (step.correctOrder.sorted() != step.items.map { it.id }.sorted()) {
-            "correctOrder must list every item exactly once"
-        } else {
-            null
+        when {
+            step.correctOrder.sorted() != step.items.map { it.id }.sorted() ->
+                "correctOrder must list every item exactly once"
+            step.scene != null && step.scene !in Scenes.forOrder ->
+                unknownScene(
+                    step.scene,
+                    "an order",
+                    Scenes.forOrder,
+                )
+            step.scene == Scenes.RJ45_PLUG && step.items.size != Scenes.RJ45_PLUG_SLOTS ->
+                "scene ${Scenes.RJ45_PLUG} needs ${Scenes.RJ45_PLUG_SLOTS} items, found ${step.items.size}"
+            else -> null
         }
+
+    private fun unknownScene(
+        scene: String,
+        stepKind: String,
+        known: Set<String>,
+    ) = "unknown scene for $stepKind step: $scene (known: ${known.joinToString()})"
 
     private fun answersProblem(
         answers: Collection<String>,
@@ -103,6 +118,7 @@ object ProcedureValidator {
             step.fillMillis <= 0 -> "fillMillis must be positive"
             step.windowStart < 0f || step.windowEnd > 1f -> "the release window must be inside 0..1"
             step.windowStart >= step.windowEnd -> "windowStart must be lower than windowEnd"
+            step.scene != null && step.scene !in Scenes.forHold -> unknownScene(step.scene, "a hold", Scenes.forHold)
             else -> null
         }
 
