@@ -23,7 +23,11 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.grade_scale_letter
+import io.github.me7aben.knack.resources.grade_scale_percent
+import io.github.me7aben.knack.resources.grade_scale_twenty
 import io.github.me7aben.knack.resources.settings_character
+import io.github.me7aben.knack.resources.settings_grade_scale
 import io.github.me7aben.knack.resources.settings_import
 import io.github.me7aben.knack.resources.settings_import_hint
 import io.github.me7aben.knack.resources.settings_language
@@ -32,6 +36,7 @@ import io.github.me7aben.knack.resources.settings_reminder
 import io.github.me7aben.knack.resources.settings_sound
 import io.github.me7aben.knack.resources.settings_title
 import io.github.me7aben.knack.resources.settings_vibration
+import io.github.me7aben.knack.scoring.GradeScale
 import io.github.me7aben.knack.ui.buddy.BenchBuddy
 import io.github.me7aben.knack.ui.buddy.BuddyState
 import io.github.me7aben.knack.ui.theme.Bench
@@ -128,7 +133,7 @@ private fun DevicePanel(
     }
 }
 
-/** Importing a kit and showing the buddy. */
+/** Importing a kit, showing the buddy and the grade scale of results. */
 @Composable
 private fun KitsPanel(
     settings: AppSettings,
@@ -154,6 +159,18 @@ private fun KitsPanel(
                 settings.showCharacter,
                 "settings-character",
             ) { onChange(settings.copy(showCharacter = it)) }
+            SettingRow(stringResource(Res.string.settings_grade_scale)) {
+                BenchSegmented(
+                    listOf(
+                        GradeScale.Percent to stringResource(Res.string.grade_scale_percent),
+                        GradeScale.Twenty to stringResource(Res.string.grade_scale_twenty),
+                        GradeScale.Letter to stringResource(Res.string.grade_scale_letter),
+                    ),
+                    settings.gradeScale,
+                    { onChange(settings.copy(gradeScale = it)) },
+                    Modifier.testTag("settings-grade-scale"),
+                )
+            }
         }
     }
 }

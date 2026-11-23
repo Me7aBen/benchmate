@@ -21,6 +21,10 @@ import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.ui.interaction.OrderList
 import io.github.me7aben.knack.ui.interaction.TapZone
 import io.github.me7aben.knack.ui.interaction.TapZoneImage
+import io.github.me7aben.knack.ui.kit.BENT_PIN_INDEX
+import io.github.me7aben.knack.ui.kit.ConnectorPainter
+import io.github.me7aben.knack.ui.kit.PinZones
+import io.github.me7aben.knack.ui.kit.T568B
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import java.io.File
 import javax.imageio.ImageIO
