@@ -29,6 +29,8 @@ private const val ALARMED_MILLIS = 3_000L
  * - Hint: hinting (a light bulb), the streak is kept.
  *
  * [serial] changes on every event, so the same mood twice in a row still replays its animation.
+ * [focused] is set from outside (e.g. while a critical step is on screen) and only changes how the
+ * calm buddy looks; events keep working the same.
  */
 @Immutable
 data class BuddyState(
@@ -36,6 +38,7 @@ data class BuddyState(
     val streak: Int = 0,
     val alarmed: Boolean = false,
     val serial: Int = 0,
+    val focused: Boolean = false,
 ) {
     /** How long the current mood lasts before [settle]; null while calm. */
     val holdMillis: Long?
@@ -62,6 +65,9 @@ data class BuddyState(
             FeedbackEvent.Tick, FeedbackEvent.InRange -> this // Ongoing interaction, not a verdict.
         }
 
+    /** Focused while the learner works on a step that asks for it; calm otherwise. */
+    fun focus(on: Boolean): BuddyState = copy(focused = on)
+
     /** Back to calm, keeping the streak. */
     fun settle(): BuddyState = copy(mood = Mood.Calm, alarmed = false)
 
@@ -69,5 +75,5 @@ data class BuddyState(
         mood: Mood,
         streak: Int,
         alarmed: Boolean = false,
-    ) = BuddyState(mood, streak, alarmed, serial + 1)
+    ) = BuddyState(mood, streak, alarmed, serial + 1, focused)
 }
