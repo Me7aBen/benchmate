@@ -46,6 +46,58 @@ internal fun DrawScope.drawConnectorArt(bench: BenchColors) {
     drawRoundRect(bench.ink, cableTop, cable, CornerRadius(4.dp.toPx()), style = Stroke(ink))
 }
 
+/** A small breadboard with a resistor and a lit red LED. */
+internal fun DrawScope.drawBreadboardArt(bench: BenchColors) {
+    val ink = InkWidth.toPx()
+    val w = size.minDimension * 1.2f
+    val h = size.height * 0.7f
+    val left = center.x - w / 2
+    val top = size.height * 0.14f
+    val corner = CornerRadius(8.dp.toPx())
+    drawRoundRect(Color(0xFFF7F4EC), Offset(left, top), Size(w, h), corner)
+    drawLine(
+        Color(0xFFD9534F),
+        Offset(left + w * 0.08f, top + h * 0.12f),
+        Offset(left + w * 0.92f, top + h * 0.12f),
+        ink,
+    )
+    drawLine(
+        Color(0xFF3B6FD9),
+        Offset(left + w * 0.08f, top + h * 0.88f),
+        Offset(left + w * 0.92f, top + h * 0.88f),
+        ink,
+    )
+    val dot = w / 40
+    for (row in 0 until 4) {
+        for (col in 0 until 9) {
+            drawCircle(
+                Color(0xFF2B3035),
+                dot,
+                Offset(left + w * (0.12f + col * 0.095f), top + h * (0.3f + row * 0.14f)),
+            )
+        }
+    }
+    val resistorTop = Offset(left + w * 0.3f, top + h * 0.28f)
+    drawRoundRect(Color(0xFFE8D3A6), resistorTop, Size(w * 0.09f, h * 0.4f), CornerRadius(4.dp.toPx()))
+    drawRect(Color(0xFFE8711A), resistorTop + Offset(0f, h * 0.08f), Size(w * 0.09f, h * 0.05f))
+    drawRect(Color(0xFF7A4A21), resistorTop + Offset(0f, h * 0.2f), Size(w * 0.09f, h * 0.05f))
+    drawRoundRect(
+        bench.ink,
+        resistorTop,
+        Size(w * 0.09f, h * 0.4f),
+        CornerRadius(4.dp.toPx()),
+        style =
+            Stroke(
+                ink * 0.7f,
+            ),
+    )
+    val led = Offset(left + w * 0.62f, top + h * 0.5f)
+    drawCircle(Color(0x66FF8A80), h * 0.34f, led)
+    drawCircle(Color(0xFFFF5A4F), h * 0.16f, led)
+    drawCircle(bench.ink, h * 0.16f, led, style = Stroke(ink * 0.8f))
+    drawRoundRect(bench.ink, Offset(left, top), Size(w, h), corner, style = Stroke(ink))
+}
+
 internal fun DrawScope.drawToolboxArt(bench: BenchColors) {
     val ink = InkWidth.toPx()
     val w = size.minDimension * 1.3f

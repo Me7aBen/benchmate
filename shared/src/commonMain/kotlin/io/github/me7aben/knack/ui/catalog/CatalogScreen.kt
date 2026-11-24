@@ -62,6 +62,9 @@ enum class KitArt {
     /** A modular plug with its eight contacts. */
     Connector,
 
+    /** A breadboard with a resistor and a lit LED. */
+    Breadboard,
+
     /** A generic kit: a small toolbox. */
     Toolbox,
 }
@@ -215,6 +218,7 @@ private fun KitCardView(
             Canvas(Modifier.fillMaxWidth().height(KitArtHeight)) {
                 when (kit.art) {
                     KitArt.Connector -> drawConnectorArt(bench)
+                    KitArt.Breadboard -> drawBreadboardArt(bench)
                     KitArt.Toolbox -> drawToolboxArt(bench)
                 }
             }
