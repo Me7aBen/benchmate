@@ -122,6 +122,17 @@ object StepBinding {
             else -> null
         }
 
+    /**
+     * The path after tapping [zoneId] on a tap-sequence step. A path already as long as the expected
+     * one was submitted (and was wrong, or the step would have moved on), so the tap starts a new
+     * path instead of growing the old one: every attempt has the expected length.
+     */
+    fun extendPath(
+        step: Step.TapSequence,
+        path: List<String>,
+        zoneId: String,
+    ): List<String> = (if (path.size >= step.correctSequence.size) emptyList() else path) + zoneId
+
     fun tapped(zoneId: String): Answer = Answer.Tapped(zoneId)
 
     fun released(fraction: Float): Answer = Answer.Released(fraction)

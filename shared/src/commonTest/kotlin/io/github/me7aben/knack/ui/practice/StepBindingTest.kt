@@ -153,4 +153,23 @@ class StepBindingTest {
         assertEquals(Answer.Ordered(wires.map { it.id }), StepBinding.answerFor(plug, Draft.Slots(wires.map { it.id })))
         assertTrue(!StepBinding.answersOnGesture(Fixtures.order), "without a scene the order keeps its check button")
     }
+
+    @Test
+    fun aWrongFullPathIsReplacedByTheNextTapNotGrown() {
+        val sequence = Fixtures.tapSequence
+        val wrong = listOf("n2", "n1", "n3")
+        assertEquals(listOf("n1"), StepBinding.extendPath(sequence, wrong, "n1"), "a full path starts over")
+        assertEquals(listOf("n1", "n3"), StepBinding.extendPath(sequence, listOf("n1"), "n3"), "a short path grows")
+    }
+
+    @Test
+    fun eachRetryOfATapSequenceCountsAsOneMistakeOnly() {
+        var state = started(Mode.Practice, Fixtures.tapSequence, Fixtures.checklist)
+        var path = emptyList<String>()
+        listOf("n2", "n1", "n3", "n1", "n3", "n2").forEach { id ->
+            path = StepBinding.extendPath(Fixtures.tapSequence, path, id)
+            StepBinding.answerFor(Fixtures.tapSequence, Draft.Path(path))?.let { state = state.submit(it) }
+        }
+        assertEquals(1, state.results.single().errors, "one wrong attempt, then the right one; no extra taps counted")
+    }
 }
