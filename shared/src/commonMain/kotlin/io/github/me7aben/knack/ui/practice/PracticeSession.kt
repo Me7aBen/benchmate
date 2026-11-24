@@ -19,9 +19,42 @@ import io.github.me7aben.knack.ui.feedback.FeedbackSink
 import io.github.me7aben.knack.ui.interaction.Mark
 
 /**
+ * The panel shown over the step after an answer, until the learner taps Continue (or Retry). It is
+ * screen state only: the engine already moved on (or stayed), so the trace does not change.
+ */
+sealed interface StepFeedback {
+    val stepId: String
+
+    /** Practice: a right answer; [streak] counts right answers in a row. */
+    data class Correct(
+        override val stepId: String,
+        val streak: Int,
+    ) : StepFeedback
+
+    /** Practice: a wrong answer; the learner retries the step. */
+    data class Mistake(
+        override val stepId: String,
+    ) : StepFeedback
+
+    /** Practice: a wrong answer on a critical step. */
+    data class Critical(
+        override val stepId: String,
+    ) : StepFeedback
+
+    /** Exam: the answer is recorded, right or wrong, without saying which until the result. */
+    data class Saved(
+        override val stepId: String,
+    ) : StepFeedback
+}
+
+/**
  * One practice on screen: the engine state, the learner's draft for the current step and what the
  * last answer marked. Every action goes through [Engine.reduce]; after each one the new engine
  * events become feedback events on [feedback] (see [StepBinding.feedbackEvents]).
+ *
+ * After each answer the screen pauses on the answered step: [stepFeedback] says which panel to
+ * show and [displayedStep] keeps that step (and its draft) on screen, frozen, until
+ * [continueAfterFeedback]. The engine is not held back, so traces and scores are unchanged.
  *
  * Plain Compose state with no coroutines, so it works the same in a composition and in a test.
  * [clock] gives the time in milliseconds; tests pass a fake one.
@@ -42,6 +75,32 @@ class PracticeSession(
     /** True while the last wrong answer is shown; editing the draft or retrying hides it. */
     var showingMistake: Boolean by mutableStateOf(false)
         private set
+
+    /** The panel to show after the last answer, or null while the learner is working on a step. */
+    var stepFeedback: StepFeedback? by mutableStateOf(null)
+        private set
+
+    /** Right answers in a row (practice); a wrong answer resets it. */
+    var streak: Int by mutableStateOf(0)
+        private set
+
+    private var frozenStep: Step? by mutableStateOf(null)
+    private var frozenDraft: Draft? by mutableStateOf(null)
+
+    /** The step to draw: the answered one while its panel shows (and after the last one), else the current one. */
+    val displayedStep: Step?
+        get() = if (stepFeedback != null || finished) frozenStep ?: step else step
+
+    /** The draft to draw with [displayedStep]. */
+    val displayedDraft: Draft
+        get() = if (stepFeedback != null || finished) frozenDraft ?: draft else draft
+
+    /** The 0-based position of [displayedStep] in the procedure. */
+    val displayedIndex: Int
+        get() = procedure.steps.indexOfFirst { it.id == displayedStep?.id }.coerceAtLeast(0)
+
+    /** The practice is over and its last panel was dismissed: time for the result. */
+    val completed: Boolean get() = finished && stepFeedback == null
 
     val procedure: Procedure get() = state.procedure
 
@@ -83,6 +142,16 @@ class PracticeSession(
         showingMistake = false
     }
 
+    /**
+     * The learner tapped Continue (or Retry) on the panel. After a right answer or in an exam the
+     * next step shows; after a mistake the same step stays, with its marks; after a critical mistake
+     * the pause is lifted too.
+     */
+    fun continueAfterFeedback() {
+        if (stepFeedback is StepFeedback.Critical) retry()
+        stepFeedback = null
+    }
+
     /** Submits the draft of the step [stepId] (check button). Does nothing while it is incomplete. */
     fun submitDraft(stepId: String) {
         pendingAnswer?.let { submit(stepId, it) }
@@ -104,13 +173,32 @@ class PracticeSession(
         val before = state
         val after = Engine.reduce(before, action)
         if (after == before) return
+        val answered = before.currentStep
+        val draftBefore = draft
         state = after
         val next = after.currentStep
-        val moved = next?.id != before.currentStep?.id
+        val moved = next?.id != answered?.id
         if (moved) {
             draft = next?.let(StepBinding::initialDraft) ?: Draft.Gesture
         }
-        if (action is PracticeAction.Submit) showingMistake = !moved && after.lastCheck?.correct == false
+        if (action is PracticeAction.Submit && answered != null) {
+            showingMistake = !moved && after.lastCheck?.correct == false
+            frozenStep = answered
+            frozenDraft = draftBefore
+            streak = if (after.lastVerdict == Verdict.Correct) streak + 1 else 0
+            stepFeedback = feedbackFor(answered.id, after.lastVerdict)
+        }
         StepBinding.feedbackEvents(before, after).forEach(feedback::onEvent)
     }
+
+    private fun feedbackFor(
+        stepId: String,
+        verdict: Verdict?,
+    ): StepFeedback =
+        when {
+            mode == Mode.Exam -> StepFeedback.Saved(stepId)
+            verdict == Verdict.Correct -> StepFeedback.Correct(stepId, streak)
+            verdict == Verdict.CriticalWrong -> StepFeedback.Critical(stepId)
+            else -> StepFeedback.Mistake(stepId)
+        }
 }
