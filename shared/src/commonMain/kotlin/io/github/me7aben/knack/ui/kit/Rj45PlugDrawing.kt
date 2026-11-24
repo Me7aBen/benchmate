@@ -36,6 +36,8 @@ private const val LOOSE_RISE = 90f
 private const val LOOSE_DROP = 120f
 private const val TIP = 10f
 private const val TIP_LIFTED = 13f
+private const val SELECTED_GAP = 5f
+private const val GHOST_ALPHA = 0.5f
 private val LiftShadow = Offset(8f, 10f)
 private const val STRIPE = 9f
 private const val STRIPE_ANGLE = 40f
@@ -92,6 +94,7 @@ internal fun DrawScope.drawWire(
     wire: OrderItem,
     lifted: Boolean,
     seated: Boolean,
+    selected: Boolean = false,
 ) {
     val jacket = G.Jacket
     val rise = if (seated) SEATED_RISE else LOOSE_RISE
@@ -125,6 +128,7 @@ internal fun DrawScope.drawWire(
         val r = if (lifted) TIP_LIFTED else TIP
         drawCircle(SceneInk.Copper, r, tip)
         drawCircle(SceneInk.Ink, r, tip, style = Stroke(THIN_INK))
+        if (selected) drawCircle(SceneInk.BrassButton, r + SELECTED_GAP, tip, style = Stroke(MARK_STROKE))
     }
 }
 
@@ -142,10 +146,15 @@ internal class PlugLook(
     val correct: Color,
 )
 
-/** The plug body, its eight contacts and channels, the pin numbers and the marks. */
+/**
+ * The plug body, its eight contacts and channels, the pin numbers and the marks. With [glowEmpty]
+ * (a wire is picked up or selected) every empty slot glows; [selectedWire]'s slot glows too.
+ */
 internal fun DrawScope.drawPlug(
     look: PlugLook,
     text: TextMeasurer,
+    glowEmpty: Boolean = false,
+    selectedWire: String? = null,
 ) {
     val body = G.Body
     drawRoundRect(SceneInk.PlugLatch, Latch.topLeft, Latch.size, CornerRadius(LATCH_CORNER))
@@ -163,7 +172,12 @@ internal fun DrawScope.drawPlug(
         val mark = look.marks[i] ?: Mark.None
         translate(if (mark.isMistake) look.shake else 0f, 0f) {
             val wire = look.slots[i]?.takeIf { it != look.dragged }?.let(look.byId::get)
-            drawSlot(i, wire, mark, look.highlight == i)
+            drawSlot(
+                i,
+                wire,
+                mark,
+                look.highlight == i || (glowEmpty && wire == null) || (wire != null && wire.id == selectedWire),
+            )
             drawPinNumber(i, mark, text)
             when {
                 mark.isMistake -> drawWarning(i, mark)
@@ -207,6 +221,18 @@ private fun DrawScope.drawSlot(
     val dashed = wire == null && mark == Mark.None
     val effect = if (dashed) PathEffect.dashPathEffect(EmptyDash) else null
     drawRoundRect(color, channel.topLeft, channel.size, corner, style = Stroke(width, pathEffect = effect))
+}
+
+/** Where a carried or tapped wire would land: the wire, faded, in slot [index], with a dashed brass outline. */
+internal fun DrawScope.drawSlotGhost(
+    index: Int,
+    wire: OrderItem,
+) {
+    val x = G.slotX(index)
+    val channel = Rect(x - G.SLOT_HALF_WIDTH, G.SLOT_TOP + CHANNEL_GAP, x + G.SLOT_HALF_WIDTH, G.SLOT_BOTTOM)
+    translucent(GHOST_ALPHA) { drawStriped(channel, wire) }
+    val outline = Stroke(MARK_STROKE, pathEffect = PathEffect.dashPathEffect(EmptyDash))
+    drawRoundRect(SceneInk.BrassButton, channel.topLeft, channel.size, CornerRadius(CHANNEL_CORNER), style = outline)
 }
 
 /** A channel filled with the wire's color, with diagonal stripes for the striped wires. */

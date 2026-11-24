@@ -92,13 +92,20 @@ object PlugGeometry {
             ?.key
 
     /**
-     * The slot a tip dropped at [point] snaps into: the nearest slot by x within [MAGNET], as long as
-     * the drop is not far below the plug. Occupied slots count too; the caller swaps the wires.
+     * The slot a tip dropped (or a tap made) at [point] snaps into: the nearest slot by x within
+     * [magnet], as long as it is not far below the plug. Occupied slots count too; the caller swaps
+     * the wires.
      */
-    fun dropSlotAt(point: Offset): Int? =
+    fun dropSlotAt(
+        point: Offset,
+        magnet: Float = MAGNET,
+    ): Int? =
         (0 until SLOTS)
             .minBy { abs(point.x - slotX(it)) }
-            .takeIf { abs(point.x - slotX(it)) <= MAGNET && point.y in Body.top - MAGNET..SLOT_BOTTOM + MAGNET_BELOW }
+            .takeIf {
+                abs(point.x - slotX(it)) <= magnet &&
+                    point.y in Body.top - magnet..SLOT_BOTTOM + maxOf(MAGNET_BELOW, magnet)
+            }
 
     /**
      * Drops [wire] into [slot]. The wire leaves its old slot; a wire already in [slot] moves to that
