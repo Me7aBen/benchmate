@@ -17,9 +17,9 @@ data class ValidationError(
  * - at least one step; step ids are unique
  * - Order: correctOrder is a permutation of the item ids; a scene must be one of [Scenes.forOrder],
  *   and [Scenes.RJ45_PLUG] needs exactly [Scenes.RJ45_PLUG_SLOTS] items
- * - TapZone: correctZoneIds is not empty and only uses existing zones
+ * - TapZone: correctZoneIds is not empty and only uses existing zones; a scene must be one of [Scenes.forTapZone]
  * - TapSequence: correctSequence is not empty and only uses existing zones
- * - DragToTarget: every piece is placed, on an existing target
+ * - DragToTarget: every piece is placed, on an existing target; a scene must be one of [Scenes.forDragToTarget]
  * - SetValue: min < max, target inside min..max, tolerance >= 0
  * - Hold: fillMillis > 0 and 0 <= windowStart < windowEnd <= 1; a scene must be one of [Scenes.forHold]
  * - Checklist: at least one item
@@ -51,9 +51,13 @@ object ProcedureValidator {
     private fun stepProblem(step: Step): String? =
         when (step) {
             is Step.Order -> orderProblem(step)
-            is Step.TapZone -> answersProblem(step.correctZoneIds, step.zones.ids(), "zone")
+            is Step.TapZone ->
+                answersProblem(step.correctZoneIds, step.zones.ids(), "zone")
+                    ?: sceneProblem(step.scene, "a tap-zone", Scenes.forTapZone)
             is Step.TapSequence -> answersProblem(step.correctSequence, step.zones.ids(), "zone")
-            is Step.DragToTarget -> placementProblem(step)
+            is Step.DragToTarget ->
+                placementProblem(step)
+                    ?: sceneProblem(step.scene, "a drag-to-target", Scenes.forDragToTarget)
             is Step.SetValue -> valueProblem(step)
             is Step.Hold -> holdProblem(step)
             is Step.Checklist -> if (step.items.isEmpty()) "the checklist has no items" else null
@@ -73,6 +77,12 @@ object ProcedureValidator {
                 "scene ${Scenes.RJ45_PLUG} needs ${Scenes.RJ45_PLUG_SLOTS} items, found ${step.items.size}"
             else -> null
         }
+
+    private fun sceneProblem(
+        scene: String?,
+        stepKind: String,
+        known: Set<String>,
+    ): String? = if (scene != null && scene !in known) unknownScene(scene, stepKind, known) else null
 
     private fun unknownScene(
         scene: String,
