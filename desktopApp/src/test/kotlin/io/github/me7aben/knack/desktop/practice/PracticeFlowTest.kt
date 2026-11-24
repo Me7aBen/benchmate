@@ -8,11 +8,13 @@ import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
@@ -30,7 +32,8 @@ import io.github.me7aben.knack.ui.theme.KnackTheme
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
-import kotlin.test.assertNotEquals
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
 
 /** Clicks through the whole flow in the real app: catalog → practice or exam → result → back. */
 @OptIn(ExperimentalTestApi::class)
@@ -54,6 +57,19 @@ class PracticeFlowTest {
 
     private fun ComposeUiTest.titleText(): String =
         onNodeWithTag("step-title").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
+
+    private fun ComposeUiTest.checkEveryItem() {
+        val items = onAllNodes(isToggleable())
+        repeat(items.fetchSemanticsNodes().size) { items[it].performClick() }
+    }
+
+    /** Taps the panel's only button (Continue, or Retry after a mistake). */
+    private fun ComposeUiTest.next() {
+        waitForTag("feedback-continue")
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
+        onNodeWithTag("feedback-continue").performClick()
+        mainClock.advanceTimeBy(SETTLE_MILLIS)
+    }
 
     private fun ComposeUiTest.check() = onNodeWithTag("step-check").performClick()
 
@@ -104,18 +120,25 @@ class PracticeFlowTest {
             onStep("gather", "flow-02-exam-gather.png")
             onNodeWithTag("step-hint").assertDoesNotExist()
             check()
+            next()
             onStep("strip-jacket", "flow-03-exam-strip.png")
             check()
+            next()
             onStep("t568b-order", "flow-04-exam-order.png")
             seatEveryWire()
+            next()
             onStep("trim-wires", "flow-05-exam-trim.png")
             check()
+            next()
             onStep("inspect-plug", "flow-06-exam-inspect.png")
             tapBentContact()
+            next()
             onStep("crimp", "flow-07-exam-crimp.png")
             squeeze(CRIMP_FRACTION)
+            next()
             onStep("verify", "flow-08-exam-verify.png")
             check()
+            next()
 
             waitForTag("result")
             save("flow-09-result.png")
@@ -138,14 +161,101 @@ class PracticeFlowTest {
             val instruction = titleText()
             onNodeWithTag("step-hint").performClick()
             mainClock.advanceTimeBy(SETTLE_MILLIS)
-            onNodeWithTag("step-hint").assertDoesNotExist()
+            onNodeWithTag("step-hint").assertIsNotEnabled()
             save("flow-10-practice-hint.png")
             check()
-            onStep("gather", "flow-11-practice-mistake.png")
-            assertNotEquals(instruction, titleText(), "the title turns into what went wrong")
+            waitForTag("feedback-mistake")
+            save("flow-11-practice-mistake.png")
+            assertEquals(instruction, titleText(), "the step stays as it was behind the panel")
+            next()
+            onStep("gather")
+            onNodeWithTag("feedback-panel").assertDoesNotExist()
 
             onNodeWithTag("step-close").performClick()
             waitForTag(kit)
+        }
+
+    @Test
+    fun theBuddysMessageFloatsWithoutMovingTheFooter() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            setContent { App() }
+            waitForTag(kit)
+            kitButton(PRACTICE).performClick()
+            onStep("gather")
+            val footer = listOf("step-check", "step-hint", "step-buddy")
+
+            fun bounds() = footer.map { onNodeWithTag(it).fetchSemanticsNode().boundsInRoot }
+            val before = bounds()
+            onNodeWithTag("step-hint").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("buddy-speech").assertIsDisplayed()
+            assertEquals(before, bounds(), "Check, Hint and the buddy keep their size and place while the buddy speaks")
+            save("speech-01-hint-bubble-left-of-buddy.png")
+            val bubble = onNodeWithTag("buddy-speech").fetchSemanticsNode().boundsInRoot
+            assertTrue(bubble.bottom <= before[0].top, "the bubble never covers Check")
+            assertTrue(bubble.bottom <= before[2].top, "nor the buddy")
+            mainClock.advanceTimeBy(SPEECH_GONE_MILLIS)
+            onNodeWithTag("buddy-speech").assertDoesNotExist()
+            assertEquals(before, bounds(), "nothing moves when the bubble goes away")
+            onNodeWithTag("step-buddy").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("buddy-speech").performClick()
+            mainClock.advanceTimeBy(SPEECH_GONE_MILLIS)
+            onNodeWithTag("buddy-speech").assertIsDisplayed()
+            assertEquals(before, bounds(), "a pinned bubble still moves nothing")
+            onNodeWithTag("buddy-speech-close").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("buddy-speech").assertDoesNotExist()
+            onNodeWithTag("step-buddy").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("step-title").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("buddy-speech").assertDoesNotExist()
+        }
+
+    @Test
+    fun onlyContinueMovesOnAfterARightAnswer() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            setContent { App() }
+            waitForTag(kit)
+            kitButton(PRACTICE).performClick()
+            onStep("gather")
+            checkEveryItem()
+            check()
+            waitForTag("feedback-correct")
+            save("panel-01-correct.png")
+            mainClock.advanceTimeBy(WAIT_MILLIS)
+            onNodeWithTag("practice-gather").assertExists()
+            onNodeWithTag("feedback-panel").assertIsDisplayed()
+            next()
+            onStep("strip-jacket")
+            onNodeWithTag("feedback-panel").assertDoesNotExist()
+        }
+
+    @Test
+    fun anExamPanelNeverRevealsRightOrWrong() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            setContent { App() }
+            waitForTag(kit)
+            kitButton(EXAM).performClick()
+            onStep("gather")
+            check()
+            waitForTag("feedback-neutral")
+            save("panel-02-exam-saved.png")
+            listOf(
+                "feedback-correct",
+                "feedback-mistake",
+                "feedback-critical",
+            ).forEach { onNodeWithTag(it).assertDoesNotExist() }
+            next()
+            onStep("strip-jacket")
+            check()
+            waitForTag("feedback-neutral")
+            listOf(
+                "feedback-correct",
+                "feedback-mistake",
+                "feedback-critical",
+            ).forEach { onNodeWithTag(it).assertDoesNotExist() }
         }
 
     @Test
@@ -180,6 +290,9 @@ class PracticeFlowTest {
         const val HEIGHT = 900
         const val TIMEOUT_MILLIS = 10_000L
         const val SETTLE_MILLIS = 800L
+        const val WAIT_MILLIS = 5_000L
+        const val SPEECH_SHOWN_MILLIS = 600L
+        const val SPEECH_GONE_MILLIS = 13_000L
         const val PRACTICE = 0
         const val EXAM = 1
         const val CRIMP_FRACTION = 0.9f
