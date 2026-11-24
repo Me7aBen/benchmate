@@ -55,7 +55,7 @@ fun App() {
     var kits by remember { mutableStateOf<List<KitState>?>(null) }
     LaunchedEffect(Unit) { kits = BundledKits.all.map { BundledKits.load(it) } }
     KnackTheme {
-        ProvideFeedback(muted = soundMuted) {
+        ProvideFeedback(muted = soundMuted, vibrate = settings.vibration) {
             val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
             when (val screen = backStack.current) {
                 Screen.Home -> Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack)

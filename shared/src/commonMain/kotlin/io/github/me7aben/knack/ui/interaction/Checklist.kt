@@ -28,10 +28,10 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.ui.feedback.Haptic
+import io.github.me7aben.knack.ui.feedback.rememberHaptics
 import io.github.me7aben.knack.ui.theme.Bench
 import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
@@ -72,7 +72,7 @@ private fun ChecklistRow(
     enabled: Boolean,
     onChange: (Boolean) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberHaptics()
     val bench = KnackTheme.bench
     val feedback = KnackTheme.feedback
     val border by animateColorAsState(markColor(mark, bench.ink))
@@ -98,7 +98,7 @@ private fun ChecklistRow(
             }.background(bench.paper, shape)
             .border(if (mark == Mark.None) InkWidth else MarkWidth, border, shape)
             .toggleable(value = checked, enabled = enabled, role = Role.Checkbox) { now ->
-                haptic.performHapticFeedback(if (now) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
+                haptic.perform(Haptic.Selection)
                 onChange(now)
             }.heightIn(min = Bench.RowHeight)
             .padding(14.dp),

@@ -41,12 +41,10 @@ import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -54,7 +52,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.Haptic
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.feedback.rememberHaptics
 import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.drawBrassTarget
@@ -266,7 +266,7 @@ private fun DraggablePiece(
     style: ChipStyle,
     onDrop: (String, String?) -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberHaptics()
     val feedback = rememberFeedback()
     val currentOnDrop by rememberUpdatedState(onDrop)
     val currentPlacedOn by rememberUpdatedState(placedOn)
@@ -289,7 +289,7 @@ private fun DraggablePiece(
                                     it,
                                 )
                             ) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                haptic.perform(Haptic.Selection)
                             }
                         },
                         onDrag = { change, amount ->

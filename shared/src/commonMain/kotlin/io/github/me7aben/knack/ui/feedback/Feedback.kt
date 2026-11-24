@@ -11,8 +11,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.platform.LocalHapticFeedback
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -65,7 +63,7 @@ fun interface FeedbackSink {
  */
 @Stable
 class Feedback internal constructor(
-    private val haptic: HapticFeedback,
+    private val haptics: Haptics,
     private val sounds: SoundPlayer,
     private val isMuted: () -> Boolean,
 ) : FeedbackSink {
@@ -79,7 +77,7 @@ class Feedback internal constructor(
     val events: SharedFlow<FeedbackEvent> = played.asSharedFlow()
 
     fun play(event: FeedbackEvent) {
-        haptic.performHapticFeedback(event.haptic)
+        haptics.perform(event.haptic)
         if (!isMuted()) sounds.play(event)
         played.tryEmit(event)
     }
@@ -92,28 +90,32 @@ private const val EVENT_BUFFER = 16
 private val LocalFeedback = staticCompositionLocalOf<Feedback?> { null }
 
 /**
- * Provides sound and haptic feedback to [content]. [muted] silences sounds; haptics stay. To let the
- * teacher mute phones during a live class, pass `muted = soundMuted || mutedByTeacher`.
+ * Provides sound and haptic feedback to [content]. [muted] silences sounds; haptics stay (and keep
+ * working with the phone on silent). [vibrate] false turns the haptics off, here and for every
+ * [rememberHaptics] below. To let the teacher mute phones during a live class, pass
+ * `muted = soundMuted || mutedByTeacher`.
  */
 @Composable
 fun ProvideFeedback(
     muted: Boolean,
+    vibrate: Boolean = true,
     content: @Composable () -> Unit,
 ) {
-    val haptic = LocalHapticFeedback.current
+    val device = rememberPlatformHaptics()
+    val haptics = if (vibrate) device else NoHaptics
     var custom by remember { mutableStateOf(emptyMap<FeedbackEvent, ByteArray>()) }
     LaunchedEffect(Unit) { custom = CustomSounds.load() }
     val sounds = rememberSoundPlayer(custom)
     DisposableEffect(sounds) { onDispose { sounds.release() } }
     val currentMuted = rememberUpdatedState(muted)
-    val feedback = remember(haptic, sounds) { Feedback(haptic, sounds) { currentMuted.value } }
-    CompositionLocalProvider(LocalFeedback provides feedback, content = content)
+    val feedback = remember(haptics, sounds) { Feedback(haptics, sounds) { currentMuted.value } }
+    CompositionLocalProvider(LocalFeedback provides feedback, LocalHaptics provides haptics, content = content)
 }
 
 /** The feedback from the nearest [ProvideFeedback]; without one, haptics only. */
 @Composable
 fun rememberFeedback(): Feedback {
     val provided = LocalFeedback.current
-    val haptic = LocalHapticFeedback.current
-    return provided ?: remember(haptic) { Feedback(haptic, SilentSoundPlayer) { true } }
+    val haptics = rememberHaptics()
+    return provided ?: remember(haptics) { Feedback(haptics, SilentSoundPlayer) { true } }
 }
