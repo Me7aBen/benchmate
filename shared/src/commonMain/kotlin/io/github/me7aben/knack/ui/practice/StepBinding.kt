@@ -6,6 +6,7 @@ import io.github.me7aben.knack.engine.PracticeEvent
 import io.github.me7aben.knack.engine.PracticeState
 import io.github.me7aben.knack.engine.Verdict
 import io.github.me7aben.knack.model.LocalizedText
+import io.github.me7aben.knack.model.Scenes
 import io.github.me7aben.knack.model.Step
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
 import io.github.me7aben.knack.ui.interaction.Mark
@@ -18,6 +19,11 @@ import io.github.me7aben.knack.ui.interaction.TapZone
 sealed interface Draft {
     data class Ordered(
         val itemIds: List<String>,
+    ) : Draft
+
+    /** An order step on a scene with slots (the RJ45 plug): the item in each slot, null while empty. */
+    data class Slots(
+        val itemIds: List<String?>,
     ) : Draft
 
     /** Tap-zone and hold steps answer on the gesture itself, so they keep nothing in between. */
@@ -53,10 +59,20 @@ data class Mistake(
  * state, no clock, so the same step always maps the same way on every platform and in tests.
  */
 object StepBinding {
-    /** The draft a step starts with: the items as the package lists them, nothing checked, the dial at min. */
+    /**
+     * The draft a step starts with: the items as the package lists them (or empty slots on a scene),
+     * nothing checked, the dial at min.
+     */
     fun initialDraft(step: Step): Draft =
         when (step) {
-            is Step.Order -> Draft.Ordered(step.items.map { it.id })
+            is Step.Order ->
+                if (step.scene ==
+                    Scenes.RJ45_PLUG
+                ) {
+                    Draft.Slots(List(step.items.size) { null })
+                } else {
+                    Draft.Ordered(step.items.map { it.id })
+                }
             is Step.TapZone, is Step.Hold -> Draft.Gesture
             is Step.TapSequence -> Draft.Path(emptyList())
             is Step.DragToTarget -> Draft.Placed(emptyMap())
@@ -65,10 +81,14 @@ object StepBinding {
         }
 
     /**
-     * True for steps answered by the gesture itself (a tap, a release, the last tap of a path); the
-     * others are submitted with a check button.
+     * True for steps answered by the gesture itself (a tap, a release, the last tap of a path, the
+     * last wire seated on a scene); the others are submitted with a check button.
      */
-    fun answersOnGesture(step: Step): Boolean = step is Step.TapZone || step is Step.Hold || step is Step.TapSequence
+    fun answersOnGesture(step: Step): Boolean =
+        step is Step.TapZone ||
+            step is Step.Hold ||
+            step is Step.TapSequence ||
+            (step is Step.Order && step.scene != null)
 
     /**
      * The answer [draft] gives for [step], or null while it cannot be submitted yet (a path shorter
@@ -80,13 +100,25 @@ object StepBinding {
         draft: Draft,
     ): Answer? =
         when {
-            step is Step.Order && draft is Draft.Ordered -> Answer.Ordered(draft.itemIds)
+            step is Step.Order -> orderAnswer(draft)
             step is Step.TapSequence && draft is Draft.Path ->
                 draft.zoneIds.takeIf { it.size >= step.correctSequence.size }?.let(Answer::TappedSequence)
             step is Step.DragToTarget && draft is Draft.Placed ->
                 draft.pieceToTarget.takeIf { it.keys.containsAll(step.pieces.map { p -> p.id }) }?.let(Answer::Placed)
             step is Step.SetValue && draft is Draft.Value -> Answer.Value(draft.value)
             step is Step.Checklist && draft is Draft.Checked -> Answer.Checked(draft.itemIds)
+            else -> null
+        }
+
+    /** A tile order, or a full set of slots read from pin 1; null while a slot is empty. */
+    private fun orderAnswer(draft: Draft): Answer? =
+        when (draft) {
+            is Draft.Ordered -> Answer.Ordered(draft.itemIds)
+            is Draft.Slots ->
+                draft.itemIds
+                    .takeIf { ids ->
+                        ids.all { it != null }
+                    }?.let { Answer.Ordered(it.filterNotNull()) }
             else -> null
         }
 

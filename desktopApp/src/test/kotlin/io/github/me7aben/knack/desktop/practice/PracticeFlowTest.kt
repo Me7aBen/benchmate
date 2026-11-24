@@ -1,6 +1,7 @@
 package io.github.me7aben.knack.desktop.practice
 
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
@@ -17,12 +18,13 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
-import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.App
 import io.github.me7aben.knack.model.ValidationError
 import io.github.me7aben.knack.ui.catalog.CatalogScreen
 import io.github.me7aben.knack.ui.kit.BundledKits
+import io.github.me7aben.knack.ui.kit.CrimperGeometry
 import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.kit.PlugGeometry
 import io.github.me7aben.knack.ui.nav.KitNotices
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import java.io.File
@@ -68,13 +70,28 @@ class PracticeFlowTest {
     private fun ComposeUiTest.tapBentContact() =
         onNodeWithTag("step-image").performTouchInput { click(percentOffset(PIN6_X, PIN_Y)) }
 
-    /** Presses the crimp button and lets go after [millis]. */
-    private fun ComposeUiTest.hold(millis: Long) {
-        val button = onNodeWithTag("step-hold")
-        button.performTouchInput { down(Offset(width / 2f, height - HOLD_BUTTON_HALF.toPx())) }
-        mainClock.advanceTimeBy(millis)
-        button.performTouchInput { up() }
-    }
+    /** Drags the wire waiting at each fan position into the slot with the same index. */
+    private fun ComposeUiTest.seatEveryWire() =
+        repeat(PlugGeometry.SLOTS) { i ->
+            onNodeWithTag("step-plug").performTouchInput {
+                val (scale, offset) = PlugGeometry.fit(Size(width.toFloat(), height.toFloat()))
+                val slot = Offset(PlugGeometry.slotX(i), (PlugGeometry.SLOT_TOP + PlugGeometry.SLOT_BOTTOM) / 2)
+                down(offset + PlugGeometry.fanTip(i) * scale)
+                moveTo(offset + slot * scale)
+                up()
+            }
+            waitForIdle()
+        }
+
+    /** Drags the crimper's knob [fraction] of the way and lets go. */
+    private fun ComposeUiTest.squeeze(fraction: Float) =
+        onNodeWithTag("step-crimper").performTouchInput {
+            val (scale, offset) = CrimperGeometry.fit(Size(width.toFloat(), height.toFloat()))
+            down(offset + CrimperGeometry.KnobOpen * scale)
+            moveBy(Offset(-CrimperGeometry.TRAVEL * scale * fraction / 2, 0f))
+            moveBy(Offset(-CrimperGeometry.TRAVEL * scale * fraction / 2, 0f))
+            up()
+        }
 
     @Test
     fun examFromCatalogToResultAndBack() =
@@ -90,13 +107,13 @@ class PracticeFlowTest {
             onStep("strip-jacket", "flow-03-exam-strip.png")
             check()
             onStep("t568b-order", "flow-04-exam-order.png")
-            check()
+            seatEveryWire()
             onStep("trim-wires", "flow-05-exam-trim.png")
             check()
             onStep("inspect-plug", "flow-06-exam-inspect.png")
             tapBentContact()
             onStep("crimp", "flow-07-exam-crimp.png")
-            hold(CRIMP_MILLIS)
+            squeeze(CRIMP_FRACTION)
             onStep("verify", "flow-08-exam-verify.png")
             check()
 
@@ -165,9 +182,8 @@ class PracticeFlowTest {
         const val SETTLE_MILLIS = 800L
         const val PRACTICE = 0
         const val EXAM = 1
-        const val CRIMP_MILLIS = 1_900L
+        const val CRIMP_FRACTION = 0.9f
         const val PIN6_X = 0.64f
         const val PIN_Y = 0.36f
-        val HOLD_BUTTON_HALF = 48.dp
     }
 }

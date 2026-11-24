@@ -26,6 +26,8 @@ sealed interface Step {
         override val hint: LocalizedText? = null,
         override val critical: Boolean = false,
         override val image: String? = null,
+        /** A drawn scene to order on instead of the tile list (see [Scenes]); null keeps the tiles. */
+        val scene: String? = null,
     ) : Step
 
     /** Tap the part of the image where something is (for example, the fault). */
@@ -98,6 +100,8 @@ sealed interface Step {
         override val hint: LocalizedText? = null,
         override val critical: Boolean = false,
         override val image: String? = null,
+        /** A drawn tool to squeeze instead of the hold button (see [Scenes]); null keeps the button. */
+        val scene: String? = null,
     ) : Step
 
     /** Check things in the real world. Every item must be checked. */

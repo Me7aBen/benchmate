@@ -11,8 +11,9 @@ class ProcedureValidatorTest {
     private fun assertOneErrorOn(
         stepId: String,
         errors: List<ValidationError>,
+        what: String = "",
     ) {
-        assertEquals(1, errors.size, "errors: $errors")
+        assertEquals(1, errors.size, "$what errors: $errors")
         assertEquals(stepId, errors.single().stepId)
     }
 
@@ -82,4 +83,38 @@ class ProcedureValidatorTest {
     fun checklistNeedsItems() {
         assertOneErrorOn("check", errorsFor(Fixtures.checklist.copy(items = emptyList())))
     }
+
+    @Test
+    fun knownScenesAreAccepted() {
+        val plug =
+            Fixtures.order.copy(
+                scene = Scenes.RJ45_PLUG,
+                items = eightItems,
+                correctOrder = eightItems.map { it.id },
+            )
+        assertEquals(emptyList(), errorsFor(plug, Fixtures.hold.copy(scene = Scenes.CRIMPER)))
+    }
+
+    @Test
+    fun unknownScenesAreRejectedForTheirStepType() {
+        assertOneErrorOn("order", errorsFor(Fixtures.order.copy(scene = "breadboard")))
+        assertOneErrorOn("hold", errorsFor(Fixtures.hold.copy(scene = "breadboard")))
+        assertOneErrorOn(
+            "order",
+            errorsFor(Fixtures.order.copy(scene = Scenes.CRIMPER)),
+            "a hold scene on an order step",
+        )
+        assertOneErrorOn(
+            "hold",
+            errorsFor(Fixtures.hold.copy(scene = Scenes.RJ45_PLUG)),
+            "an order scene on a hold step",
+        )
+    }
+
+    @Test
+    fun thePlugSceneNeedsEightWires() {
+        assertOneErrorOn("order", errorsFor(Fixtures.order.copy(scene = Scenes.RJ45_PLUG)))
+    }
+
+    private val eightItems = (1..Scenes.RJ45_PLUG_SLOTS).map { Fixtures.choice("w$it") }
 }

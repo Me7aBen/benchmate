@@ -7,7 +7,9 @@ import javax.sound.sampled.AudioSystem
 import javax.sound.sampled.Clip
 
 /** javax.sound player. Without an audio device (CI, some servers) it stays silent. */
-private class JvmSoundPlayer : SoundPlayer {
+private class JvmSoundPlayer(
+    private val custom: Map<FeedbackEvent, ByteArray>,
+) : SoundPlayer {
     private val clips = mutableMapOf<FeedbackEvent, Clip?>()
 
     override fun play(event: FeedbackEvent) {
@@ -20,7 +22,7 @@ private class JvmSoundPlayer : SoundPlayer {
     private fun load(event: FeedbackEvent): Clip? =
         runCatching {
             AudioSystem.getClip().apply {
-                open(AudioSystem.getAudioInputStream(ByteArrayInputStream(event.wav())))
+                open(AudioSystem.getAudioInputStream(ByteArrayInputStream(custom.soundFor(event))))
             }
         }.getOrNull()
 
@@ -31,4 +33,5 @@ private class JvmSoundPlayer : SoundPlayer {
 }
 
 @Composable
-internal actual fun rememberSoundPlayer(): SoundPlayer = remember { JvmSoundPlayer() }
+internal actual fun rememberSoundPlayer(custom: Map<FeedbackEvent, ByteArray>): SoundPlayer =
+    remember(custom) { JvmSoundPlayer(custom) }

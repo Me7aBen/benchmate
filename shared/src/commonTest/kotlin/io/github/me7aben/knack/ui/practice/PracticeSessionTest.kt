@@ -158,15 +158,27 @@ class PracticeSessionTest {
         }
 
     @Test
-    fun anIncompleteDraftCannotBeChecked() =
+    fun thePlugStepWaitsForEveryWireAndMarksTheSlots() =
         runTest {
-            val procedure = loadRj45()
-            val session = session(procedure, Mode.Practice)
+            val session = session(loadRj45(), Mode.Practice)
             repeat(2) { session.answerRight() }
-            assertEquals("t568b-order", session.step?.id)
-            val shuffled = (session.draft as Draft.Ordered).itemIds
-            assertEquals(Answer.Ordered(shuffled), session.pendingAnswer, "an order can always be checked")
-            session.submitDraft(session.step!!.id)
-            assertTrue(session.showingMistake, "the shuffled order is wrong")
+            val step = session.step as Step.Order
+            assertEquals("t568b-order", step.id)
+            assertEquals(Draft.Slots(List(8) { null }), session.draft, "the plug starts with every slot empty")
+            assertNull(session.pendingAnswer, "seven wires are not an answer yet")
+            val swapped =
+                step.correctOrder.toMutableList().apply {
+                    this[2] = step.correctOrder[5]
+                    this[5] =
+                        step.correctOrder[2]
+                }
+            session.edit(Draft.Slots(swapped))
+            session.submit(step.id, session.pendingAnswer!!)
+            assertTrue(session.showingMistake)
+            assertEquals(
+                setOf(step.correctOrder[2], step.correctOrder[5]),
+                session.marks.keys,
+                "the two swapped wires are marked",
+            )
         }
 }

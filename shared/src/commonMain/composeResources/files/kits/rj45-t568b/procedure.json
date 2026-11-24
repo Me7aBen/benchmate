@@ -45,6 +45,7 @@
     {
       "type": "order",
       "id": "t568b-order",
+      "scene": "rj45-plug",
       "instruction": {
         "en": "Line up the wires in T568B order, pin 1 to pin 8",
         "es": "Ordena los cables según T568B, del pin 1 al pin 8"
@@ -141,6 +142,7 @@
     {
       "type": "hold",
       "id": "crimp",
+      "scene": "crimper",
       "critical": true,
       "instruction": {
         "en": "Push the wires to the end of the plug, then squeeze the crimper until the ratchet releases",

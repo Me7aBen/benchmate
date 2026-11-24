@@ -17,6 +17,7 @@ private const val MAX_STREAMS = 2
  */
 private class AndroidSoundPlayer(
     context: Context,
+    custom: Map<FeedbackEvent, ByteArray>,
 ) : SoundPlayer {
     private val audio = context.getSystemService(AudioManager::class.java)
 
@@ -35,7 +36,7 @@ private class AndroidSoundPlayer(
     private val soundIds: Map<FeedbackEvent, Int> =
         FeedbackEvent.entries.associateWith { event ->
             val file = File(context.cacheDir, "knack-feedback-${event.name.lowercase()}.wav")
-            file.writeBytes(event.wav())
+            file.writeBytes(custom.soundFor(event))
             pool.load(file.path, 1)
         }
 
@@ -48,7 +49,7 @@ private class AndroidSoundPlayer(
 }
 
 @Composable
-internal actual fun rememberSoundPlayer(): SoundPlayer {
+internal actual fun rememberSoundPlayer(custom: Map<FeedbackEvent, ByteArray>): SoundPlayer {
     val context = LocalContext.current.applicationContext
-    return remember(context) { AndroidSoundPlayer(context) }
+    return remember(context, custom) { AndroidSoundPlayer(context, custom) }
 }
