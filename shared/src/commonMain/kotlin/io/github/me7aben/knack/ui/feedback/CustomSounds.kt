@@ -11,8 +11,8 @@ import org.jetbrains.compose.resources.MissingResourceException
  *
  * Files must be WAV (PCM): it is the one format every platform player reads, javax.sound on the
  * desktop included. A missing file, or one that is not WAV, keeps the synthesized tone, so the app
- * sounds right with no files at all. Only add sounds the project owns or that are CC0, and note
- * their source next to them.
+ * sounds right with no files at all. Only add sounds the project owns, that are CC0, or that were
+ * generated on a paid ElevenLabs plan, and record their source in `licenses/sounds.md`.
  */
 internal object CustomSounds {
     const val FOLDER = "files/sounds"

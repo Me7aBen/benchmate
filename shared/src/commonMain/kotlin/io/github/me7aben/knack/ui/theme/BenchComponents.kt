@@ -1,5 +1,8 @@
 package io.github.me7aben.knack.ui.theme
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -38,6 +41,7 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -298,6 +302,11 @@ fun StepBeads(
 ) {
     val bench = KnackTheme.bench
     val red = KnackTheme.feedback.critical
+    // A finished bead fills left to right; with reduced motion it simply appears.
+    val filled by animateFloatAsState(
+        current.toFloat(),
+        if (prefersReducedMotion()) snap() else tween(BEAD_FILL_MILLIS),
+    )
     Row(
         modifier.semantics(mergeDescendants = true) { contentDescription?.let { this.contentDescription = it } },
         horizontalArrangement = Arrangement.spacedBy(Bench.PillGap),
@@ -306,13 +315,16 @@ fun StepBeads(
         repeat(total) { i ->
             Canvas(Modifier.width(Bench.PillWidth).height(Bench.PillHeight)) {
                 val radius = CornerRadius(size.height / 2)
-                val fill =
+                val base =
                     when {
-                        i < current -> bench.brassButton
                         i == current -> bench.paper
                         else -> bench.title.copy(alpha = FAINT_PILL_ALPHA)
                     }
-                drawRoundRect(fill, cornerRadius = radius)
+                drawRoundRect(base, cornerRadius = radius)
+                val done = (filled - i).coerceIn(0f, 1f)
+                if (done > 0f) {
+                    clipRect(right = size.width * done) { drawRoundRect(bench.brassButton, cornerRadius = radius) }
+                }
                 val ring =
                     when {
                         i in critical -> red
@@ -326,3 +338,5 @@ fun StepBeads(
 }
 
 private const val FAINT_PILL_ALPHA = 0.22f
+
+private const val BEAD_FILL_MILLIS = 450

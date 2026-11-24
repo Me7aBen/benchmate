@@ -8,24 +8,31 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.toAwtImage
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.TouchInjectionScope
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performMouseInput
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
+import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.ui.kit.CrimperGeometry
 import io.github.me7aben.knack.ui.kit.CrimperScene
 import io.github.me7aben.knack.ui.kit.PlugGeometry
 import io.github.me7aben.knack.ui.kit.Rj45PlugScene
+import io.github.me7aben.knack.ui.kit.SceneTouch
 import io.github.me7aben.knack.ui.kit.T568B
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import java.io.File
+import javax.imageio.ImageIO
 import kotlin.math.abs
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -100,6 +107,43 @@ class BenchScenesTest {
             assertEquals(listOf("green", "blue"), slots.take(2), "moving a seated wire onto another swaps them")
             dragWire(slotPoint(1), tipOf("brown") + Offset(0f, 60f))
             assertNull(slots[1], "dropping a seated wire away from the plug takes it out")
+        }
+
+    @Test
+    fun aWireCanBeTappedThenItsSlotTapped() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            plug()
+            onNodeWithTag("plug").performTouchInput { click(onScreen(tipOf("blue"))) }
+            waitForIdle()
+            onNodeWithTag("plug").performTouchInput { click(onScreen(slotPoint(3) + Offset(MISS, 0f))) }
+            waitForIdle()
+            assertEquals("blue", slots[3], "tap the wire, then near its slot")
+        }
+
+    @Test
+    fun aDraggedWireRidesAboveTheFingerWithAGhostInItsSlot() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            plug()
+            dragWire(tipOf("white-orange"), slotPoint(0))
+            onNodeWithTag("plug").performTouchInput {
+                val lift = Offset(0f, SceneTouch.LIFT_DP.dp.toPx())
+                down(onScreen(tipOf("orange")))
+                moveTo(onScreen(slotPoint(1)) + lift)
+            }
+            mainClock.advanceTimeBy(SETTLE_MILLIS)
+            ImageIO.write(
+                onRoot().captureToImage().toAwtImage(),
+                "png",
+                File(
+                    File("build/sandbox-captures").apply {
+                        mkdirs()
+                    },
+                    "plug-drag-lifted-with-ghost.png",
+                ),
+            )
+            onNodeWithTag("plug").performTouchInput { up() }
+            waitForIdle()
+            assertEquals("orange", slots[1], "the wire lands in the slot its ghost showed, not under the finger")
         }
 
     @Test
@@ -188,5 +232,6 @@ class BenchScenesTest {
         const val HEIGHT = 600
         const val MISS = 14f
         const val SQUEEZE = 0.9f
+        const val SETTLE_MILLIS = 600L
     }
 }

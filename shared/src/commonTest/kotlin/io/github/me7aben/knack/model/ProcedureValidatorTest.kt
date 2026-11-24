@@ -116,5 +116,18 @@ class ProcedureValidatorTest {
         assertOneErrorOn("order", errorsFor(Fixtures.order.copy(scene = Scenes.RJ45_PLUG)))
     }
 
+    @Test
+    fun theBreadboardSceneFitsTapZoneAndDragToTargetSteps() {
+        assertEquals(
+            emptyList(),
+            errorsFor(
+                Fixtures.tapZone.copy(scene = Scenes.BREADBOARD),
+                Fixtures.dragToTarget.copy(scene = Scenes.BREADBOARD),
+            ),
+        )
+        assertOneErrorOn("tap", errorsFor(Fixtures.tapZone.copy(scene = Scenes.CRIMPER)))
+        assertOneErrorOn("drag", errorsFor(Fixtures.dragToTarget.copy(scene = "pegboard")))
+    }
+
     private val eightItems = (1..Scenes.RJ45_PLUG_SLOTS).map { Fixtures.choice("w$it") }
 }

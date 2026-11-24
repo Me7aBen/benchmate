@@ -5,6 +5,9 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -21,12 +24,22 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.buddy_say_again
 import io.github.me7aben.knack.resources.close_label
 import io.github.me7aben.knack.resources.critical_label
 import io.github.me7aben.knack.resources.critical_paused
@@ -44,9 +57,12 @@ import io.github.me7aben.knack.resources.what_happened
 import io.github.me7aben.knack.resources.why_it_matters
 import io.github.me7aben.knack.ui.buddy.BellyGlyph
 import io.github.me7aben.knack.ui.buddy.BenchBuddy
+import io.github.me7aben.knack.ui.buddy.BuddySpeech
 import io.github.me7aben.knack.ui.buddy.BuddyState
 import io.github.me7aben.knack.ui.buddy.BuddyThought
+import io.github.me7aben.knack.ui.buddy.SpeechState
 import io.github.me7aben.knack.ui.buddy.bellyFor
+import io.github.me7aben.knack.ui.buddy.rememberSpeechState
 import io.github.me7aben.knack.ui.theme.Bench
 import io.github.me7aben.knack.ui.theme.BenchPanel
 import io.github.me7aben.knack.ui.theme.BrassButton
@@ -118,6 +134,8 @@ data class StepActions(
     val onMuteChange: (Boolean) -> Unit,
     /** Null hides the hint button (exam mode, or no hint before the first try). */
     val onHint: (() -> Unit)? = null,
+    /** False shows the hint button greyed out (the hint was used), so the corner keeps its layout. */
+    val hintEnabled: Boolean = true,
     val onRetry: () -> Unit = {},
     val onThoughtDismiss: () -> Unit = {},
 )
@@ -128,8 +146,11 @@ data class StepActions(
  * the hint button bottom-left and the buddy bottom-right with its idea bubble.
  *
  * [notice] switches the frame to the mistake or critical state; [footer] goes under the bench (e.g.
- * a hint card or the button that hands off to the result). Stateless: the caller drives everything
- * from the engine's events.
+ * the check button). [speech] is what the buddy says (a hint): a bubble overlaid to the buddy's
+ * left that grows upward and fades out on its own, so the footer, the hint coin and the buddy never
+ * move or resize; tapping the buddy says it again. [overlay] covers the step (the feedback panel
+ * after an answer): the step stays visible behind it but takes no touches. Stateless otherwise:
+ * the caller drives everything from the engine's events.
  */
 @Composable
 fun PracticeStepFrame(
@@ -143,10 +164,25 @@ fun PracticeStepFrame(
     belly: BellyGlyph? = bellyFor(buddy),
     gaze: Offset? = null,
     footer: (@Composable () -> Unit)? = null,
+    speech: String? = null,
+    overlay: (@Composable BoxScope.() -> Unit)? = null,
     bench: @Composable BoxScope.() -> Unit,
 ) {
     val critical = notice as? StepNotice.Critical
-    CuttingMat(modifier.fillMaxSize()) {
+    val speechState = rememberSpeechState()
+    var frame by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    CuttingMat(
+        modifier
+            .fillMaxSize()
+            .onGloballyPositioned { frame = it }
+            .pointerInput(speechState) {
+                // A touch anywhere outside the bubble closes it; the touch still reaches the step.
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                    frame?.let { speechState.dismissOutside(it.localToWindow(down.position)) }
+                }
+            },
+    ) {
         Column(
             Modifier
                 .fillMaxSize()
@@ -170,7 +206,18 @@ fun PracticeStepFrame(
                 Box(Modifier.padding(top = BenchGap)) { it() }
             }
         }
-        StepCorners(critical != null, buddy, actions, thought, belly, gaze)
+        StepCorners(critical != null, buddy, actions, thought, belly, gaze, speech, speechState)
+        overlay?.let {
+            // The step stays visible behind the overlay but frozen: touches stop here.
+            Box(
+                Modifier.fillMaxSize().pointerInput(Unit) {
+                    awaitEachGesture {
+                        awaitFirstDown().consume()
+                    }
+                },
+            )
+            it()
+        }
     }
 }
 
@@ -275,6 +322,8 @@ private fun BoxScope.StepCorners(
     thought: Thought?,
     belly: BellyGlyph?,
     gaze: Offset?,
+    speech: String?,
+    speechState: SpeechState,
 ) {
     // While a critical mistake pauses the bench, the only way on is to retry.
     if (critical) {
@@ -298,29 +347,43 @@ private fun BoxScope.StepCorners(
                     .safeContentPadding()
                     .padding(start = Bench.Gutter, bottom = Bench.HintBottom)
                     .testTag("step-hint"),
+                enabled = actions.hintEnabled,
             )
         }
     }
-    Column(
+    var replay by remember { mutableIntStateOf(0) }
+    BenchBuddy(
+        buddy,
         Modifier
             .align(Alignment.BottomEnd)
             .safeContentPadding()
-            .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom),
-        horizontalAlignment = Alignment.End,
-    ) {
-        AnimatedVisibility(thought != null) {
-            thought?.let {
-                BuddyThought(
-                    it.text,
-                    actions.onThoughtDismiss,
-                    actionLabel = it.actionLabel,
-                    modifier = Modifier.padding(end = Bench.Gutter - Bench.BuddyEnd),
-                )
-            }
-        }
-        BenchBuddy(buddy, Modifier.size(Bench.BuddySize).testTag("step-buddy"), belly = belly, gaze = gaze)
+            .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom)
+            .size(Bench.BuddySize)
+            .clickable(enabled = speech != null, onClickLabel = stringResource(Res.string.buddy_say_again)) { replay++ }
+            .testTag("step-buddy"),
+        belly = belly,
+        gaze = gaze,
+    )
+    // The buddy's words float above the footer, over the content, with the tail pointing down at it.
+    val speechLane =
+        Modifier
+            .align(
+                Alignment.BottomEnd,
+            ).safeContentPadding()
+            .padding(start = SpeechStart, end = SpeechEnd, bottom = SpeechBottom)
+    BuddySpeech(speech, replay, speechState, speechLane)
+    AnimatedVisibility(thought != null, speechLane) {
+        thought?.let { BuddyThought(it.text, actions.onThoughtDismiss, actionLabel = it.actionLabel) }
     }
 }
+
+/**
+ * Where the buddy's bubble sits: just above the footer (the check button's row), over the buddy's
+ * corner, growing upward over the step. It never covers the check button, the hint coin or the buddy.
+ */
+private val SpeechStart = Bench.Gutter
+private val SpeechEnd = Bench.BuddyEnd + 8.dp
+private val SpeechBottom = BottomClearance + Bench.ButtonHeight + Bench.ButtonLip + 10.dp
 
 /** The red badge above the title: on a critical step, and louder while a critical mistake pauses it. */
 @Composable

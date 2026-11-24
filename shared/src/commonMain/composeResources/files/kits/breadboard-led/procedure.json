@@ -1,0 +1,375 @@
+{
+  "schemaVersion": 1,
+  "id": "breadboard-led",
+  "title": {
+    "en": "Light an LED on a breadboard",
+    "es": "Encender un LED en una protoboard"
+  },
+  "summary": {
+    "en": "Build a 5 V circuit with a current-limiting resistor and a red LED, check it, then switch it on.",
+    "es": "Arma un circuito de 5 V con una resistencia limitadora y un LED rojo, revísalo y luego enciéndelo."
+  },
+  "timeTargetSeconds": 300,
+  "steps": [
+    {
+      "type": "checklist",
+      "id": "gather",
+      "instruction": {
+        "en": "Gather the parts, and keep the power supply switched off",
+        "es": "Reúne las piezas y deja la fuente de energía apagada"
+      },
+      "hint": {
+        "en": "Build with the power off. The supply module is the black box at the top left of the board; its switch must stay grey (off) until the last step.",
+        "es": "Arma todo con la fuente apagada. La fuente es la caja negra arriba a la izquierda de la placa; su botón debe quedar gris (apagado) hasta el último paso."
+      },
+      "items": [
+        {
+          "id": "board",
+          "label": {
+            "en": "Breadboard",
+            "es": "Protoboard"
+          }
+        },
+        {
+          "id": "supply",
+          "label": {
+            "en": "5 V supply module, switched off",
+            "es": "Módulo de fuente de 5 V, apagado"
+          }
+        },
+        {
+          "id": "led",
+          "label": {
+            "en": "Red 5 mm LED",
+            "es": "LED rojo de 5 mm"
+          }
+        },
+        {
+          "id": "resistor",
+          "label": {
+            "en": "330 Ω resistor (orange, orange, brown)",
+            "es": "Resistencia de 330 Ω (naranja, naranja, marrón)"
+          }
+        },
+        {
+          "id": "jumpers",
+          "label": {
+            "en": "Red and black jumper wires",
+            "es": "Cables puente rojo y negro"
+          }
+        }
+      ]
+    },
+    {
+      "type": "tapZone",
+      "id": "find-anode",
+      "instruction": {
+        "en": "Tap the LED's long leg: it is the anode, the positive (+) side",
+        "es": "Toca la pata larga del LED: se llama ánodo y es el lado positivo (+)"
+      },
+      "hint": {
+        "en": "An LED only lights one way round. The longer leg (the anode) goes toward +. The shorter leg (the cathode) sits next to the flat edge of the red rim and goes toward −.",
+        "es": "Un LED solo enciende en un sentido. La pata más larga (se llama ánodo) va hacia el +. La pata más corta (se llama cátodo) está junto al borde plano del aro rojo y va hacia el −."
+      },
+      "zones": [
+        {
+          "id": "long-leg",
+          "left": 0.3846,
+          "top": 0.6667,
+          "right": 0.4872,
+          "bottom": 0.9667
+        },
+        {
+          "id": "short-leg",
+          "left": 0.5128,
+          "top": 0.5667,
+          "right": 0.6154,
+          "bottom": 0.8333,
+          "explain": {
+            "en": "That is the short leg, the cathode (the negative side). Tap the longer leg on the left instead: that one goes toward +.",
+            "es": "Esa es la pata corta, el cátodo (el lado negativo). Toca la pata más larga, la de la izquierda: esa va hacia el +."
+          }
+        }
+      ],
+      "correctZoneIds": [
+        "long-leg"
+      ]
+    },
+    {
+      "type": "setValue",
+      "id": "resistor-value",
+      "instruction": {
+        "en": "Turn the dial to the resistor value: the supply gives 5 V, the red LED uses about 2 V, and we want about 10 mA",
+        "es": "Gira el dial hasta el valor de la resistencia: la fuente da 5 V, el LED rojo usa unos 2 V y queremos unos 10 mA"
+      },
+      "hint": {
+        "en": "The resistor takes the 3 V the LED does not use. Ohm's law: resistance = voltage ÷ current = 3 V ÷ 0.010 A = 300 Ω (ohms). Resistors come in fixed values, so take the next one up: 330 Ω.",
+        "es": "La resistencia se queda con los 3 V que el LED no usa. Ley de Ohm: resistencia = voltaje ÷ corriente = 3 V ÷ 0,010 A = 300 Ω (ohmios). Las resistencias vienen en valores fijos, así que usa el siguiente: 330 Ω."
+      },
+      "min": 0,
+      "max": 1000,
+      "target": 330,
+      "tolerance": 30,
+      "step": 10,
+      "unit": "Ω"
+    },
+    {
+      "type": "dragToTarget",
+      "id": "build",
+      "scene": "breadboard",
+      "critical": true,
+      "instruction": {
+        "en": "Place the four parts so the current makes one loop",
+        "es": "Coloca las cuatro piezas para que la corriente dé una vuelta completa"
+      },
+      "hint": {
+        "en": "Holes in the same numbered row are connected. Red jumper: from the red + rail at the top down to row 9. Resistor: from row 9 to row 12. LED: long leg in row 12, short leg in row 13. Black jumper: from row 13 back up to the blue − rail at the top. Never join the red rail to the blue one.",
+        "es": "Los agujeros de una misma fila numerada están conectados. Puente rojo: del riel rojo (+) de arriba hasta la fila 9. Resistencia: de la fila 9 a la fila 12. LED: pata larga en la fila 12 y pata corta en la fila 13. Puente negro: de la fila 13 de vuelta al riel azul (−) de arriba. Nunca unas el riel rojo con el azul."
+      },
+      "pieces": [
+        {
+          "id": "jumper-red",
+          "label": {
+            "en": "Red jumper",
+            "es": "Puente rojo"
+          },
+          "explain": {
+            "en": "Put the red jumper from the red + rail at the top to row 9: it brings +5 V to the circuit. Red always goes to +.",
+            "es": "Pon el puente rojo desde el riel rojo (+) de arriba hasta la fila 9: lleva los +5 V al circuito. El rojo siempre va al +."
+          }
+        },
+        {
+          "id": "resistor",
+          "label": {
+            "en": "330 Ω resistor",
+            "es": "Resistencia de 330 Ω"
+          },
+          "explain": {
+            "en": "Put the resistor between row 9 and row 12, so the current has to pass through it before the LED.",
+            "es": "Pon la resistencia entre la fila 9 y la fila 12, así la corriente pasa por ella antes de llegar al LED."
+          }
+        },
+        {
+          "id": "led",
+          "label": {
+            "en": "Red LED",
+            "es": "LED rojo"
+          },
+          "explain": {
+            "en": "Put the LED with its long leg (anode) in row 12, next to the resistor, and its short leg (cathode) in row 13.",
+            "es": "Pon el LED con la pata larga (ánodo) en la fila 12, junto a la resistencia, y la pata corta (cátodo) en la fila 13."
+          }
+        },
+        {
+          "id": "jumper-black",
+          "label": {
+            "en": "Black jumper",
+            "es": "Puente negro"
+          },
+          "explain": {
+            "en": "Put the black jumper from row 13 back up to the blue − rail at the top, the one the supply feeds. A jumper straight from the red rail to the blue one is a short circuit.",
+            "es": "Pon el puente negro desde la fila 13 de vuelta al riel azul (−) de arriba, el que alimenta la fuente. Un puente directo del riel rojo al azul es un cortocircuito."
+          }
+        }
+      ],
+      "targets": [
+        {
+          "id": "plus-9",
+          "label": {
+            "en": "Red + rail to row 9",
+            "es": "Riel rojo (+) a la fila 9"
+          }
+        },
+        {
+          "id": "9-12",
+          "label": {
+            "en": "Row 9 to row 12",
+            "es": "Fila 9 a la fila 12"
+          }
+        },
+        {
+          "id": "12-13",
+          "label": {
+            "en": "Row 12 to row 13",
+            "es": "Fila 12 a la fila 13"
+          }
+        },
+        {
+          "id": "13-minus",
+          "label": {
+            "en": "Row 13 to the blue − rail",
+            "es": "Fila 13 al riel azul (−)"
+          }
+        },
+        {
+          "id": "plus-minus",
+          "label": {
+            "en": "Red + rail to blue − rail",
+            "es": "Riel rojo (+) al riel azul (−)"
+          }
+        }
+      ],
+      "placement": {
+        "jumper-red": "plus-9",
+        "resistor": "9-12",
+        "led": "12-13",
+        "jumper-black": "13-minus"
+      }
+    },
+    {
+      "type": "tapSequence",
+      "id": "trace-current",
+      "instruction": {
+        "en": "Tap, in order, the points the current passes: from the supply's +, through the resistor and the LED, to the −",
+        "es": "Toca, en orden, los puntos por donde pasa la corriente: del + de la fuente, por la resistencia y el LED, hasta el −"
+      },
+      "hint": {
+        "en": "Follow the numbered legend under the board: 1 is where the red supply wire meets the red rail, 2 the resistor, 3 the LED, 4 where the black jumper meets the blue rail. It is one closed loop.",
+        "es": "Sigue la leyenda numerada bajo la placa: 1 es donde el cable rojo de la fuente llega al riel rojo, 2 la resistencia, 3 el LED y 4 donde el puente negro llega al riel azul. Es una sola vuelta cerrada."
+      },
+      "zones": [
+        {
+          "id": "plus-rail",
+          "left": 0.2615,
+          "top": 0.1167,
+          "right": 0.4051,
+          "bottom": 0.21
+        },
+        {
+          "id": "resistor",
+          "left": 0.2615,
+          "top": 0.3133,
+          "right": 0.4051,
+          "bottom": 0.4067
+        },
+        {
+          "id": "led",
+          "left": 0.3487,
+          "top": 0.42,
+          "right": 0.4923,
+          "bottom": 0.5133
+        },
+        {
+          "id": "minus-rail",
+          "left": 0.4359,
+          "top": 0.0733,
+          "right": 0.5795,
+          "bottom": 0.1667
+        },
+        {
+          "id": "row-15",
+          "left": 0.5795,
+          "top": 0.56,
+          "right": 0.8359,
+          "bottom": 0.64,
+          "explain": {
+            "en": "Row 15 has nothing connected, so no current flows there. Look at the parts you placed instead.",
+            "es": "La fila 15 no tiene nada conectado, así que por ahí no pasa corriente. Mira las piezas que colocaste."
+          }
+        }
+      ],
+      "correctSequence": [
+        "plus-rail",
+        "resistor",
+        "led",
+        "minus-rail"
+      ]
+    },
+    {
+      "type": "checklist",
+      "id": "before-power",
+      "instruction": {
+        "en": "Check the board before switching on",
+        "es": "Revisa la placa antes de encender"
+      },
+      "hint": {
+        "en": "Look at the board on screen for each check. Fixing a mistake now costs nothing; with the power on, a wrong LED or a short can burn a part.",
+        "es": "Mira la placa en pantalla para cada punto. Corregir ahora no cuesta nada; con la fuente encendida, un LED al revés o un cortocircuito puede quemar una pieza."
+      },
+      "items": [
+        {
+          "id": "anode",
+          "label": {
+            "en": "The LED's long leg is toward the resistor",
+            "es": "La pata larga del LED está hacia la resistencia"
+          }
+        },
+        {
+          "id": "series",
+          "label": {
+            "en": "The resistor is in series with the LED",
+            "es": "La resistencia está en serie con el LED"
+          }
+        },
+        {
+          "id": "no-short",
+          "label": {
+            "en": "No wire joins the + and − rails",
+            "es": "Ningún cable une los rieles + y −"
+          }
+        },
+        {
+          "id": "same-pair",
+          "label": {
+            "en": "The black jumper returns to the − rail the supply feeds (top)",
+            "es": "El puente negro vuelve al riel − que alimenta la fuente (arriba)"
+          }
+        },
+        {
+          "id": "five-volts",
+          "label": {
+            "en": "The supply is set to 5 V",
+            "es": "La fuente está en 5 V"
+          }
+        }
+      ]
+    },
+    {
+      "type": "tapZone",
+      "id": "power-on",
+      "scene": "breadboard",
+      "instruction": {
+        "en": "Switch on the supply: tap its round button",
+        "es": "Enciende la fuente: toca su botón redondo"
+      },
+      "hint": {
+        "en": "The button is on the black supply box at the top left. If the LED stays dark after switching on, switch off and check that the LED's long leg is in row 12.",
+        "es": "El botón está en la caja negra de la fuente, arriba a la izquierda. Si el LED no se enciende, apaga y revisa que la pata larga del LED esté en la fila 12."
+      },
+      "zones": [
+        {
+          "id": "switch",
+          "left": 0.2308,
+          "top": 0.005,
+          "right": 0.3231,
+          "bottom": 0.065
+        },
+        {
+          "id": "led",
+          "left": 0.3744,
+          "top": 0.4433,
+          "right": 0.4667,
+          "bottom": 0.49,
+          "explain": {
+            "en": "The LED lights by itself once the supply is on. Tap the round button on the black box at the top left.",
+            "es": "El LED se enciende solo cuando la fuente está encendida. Toca el botón redondo de la caja negra, arriba a la izquierda."
+          }
+        },
+        {
+          "id": "resistor",
+          "left": 0.2923,
+          "top": 0.2933,
+          "right": 0.3744,
+          "bottom": 0.4267,
+          "explain": {
+            "en": "The resistor has no switch. Power comes from the black supply box at the top left: tap its round button.",
+            "es": "La resistencia no tiene interruptor. La energía viene de la caja negra de la fuente, arriba a la izquierda: toca su botón redondo."
+          }
+        }
+      ],
+      "correctZoneIds": [
+        "switch"
+      ]
+    }
+  ]
+}

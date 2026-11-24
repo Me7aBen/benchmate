@@ -12,11 +12,23 @@ object Scenes {
     /** A hold step done by squeezing the handles of a crimping tool. */
     const val CRIMPER = "crimper"
 
+    /**
+     * A breadboard seen from above: a drag-to-target step places parts on spans of holes, and a
+     * tap-zone step taps parts of the finished circuit (for example the supply switch).
+     */
+    const val BREADBOARD = "breadboard"
+
     /** The scenes an order step accepts. */
     val forOrder: Set<String> = setOf(RJ45_PLUG)
 
     /** The scenes a hold step accepts. */
     val forHold: Set<String> = setOf(CRIMPER)
+
+    /** The scenes a drag-to-target step accepts. */
+    val forDragToTarget: Set<String> = setOf(BREADBOARD)
+
+    /** The scenes a tap-zone step accepts. */
+    val forTapZone: Set<String> = setOf(BREADBOARD)
 
     /** The plug has eight slots, so its order step must have eight items. */
     const val RJ45_PLUG_SLOTS = 8

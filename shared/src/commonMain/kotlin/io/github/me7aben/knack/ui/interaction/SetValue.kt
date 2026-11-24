@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Slider
@@ -26,6 +27,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
@@ -46,8 +48,8 @@ import kotlin.math.sin
 private const val TICKS = 10
 private const val CONTINUOUS_HAPTIC_STEPS = 20
 private const val BAND_ALPHA = 0.45f
-private const val KNOB_FRACTION = 0.58f
-private const val POINTER_FRACTION = 0.5f
+private const val KNOB_FRACTION = 0.22f
+private const val NEEDLE_REACH = 0.8f
 private const val TICK_INNER = 0.82f
 private const val DEGREES_TO_RADIANS = (PI / 180).toFloat()
 private const val VERDICT_KEY = "value"
@@ -143,7 +145,13 @@ fun Dial(
                 },
     ) {
         Canvas(Modifier.matchParentSize()) { drawDial(value, valueRange, band, colors) }
-        Text(format(value), style = KnackTheme.type.bodyBold, color = bench.onBrass)
+        // The value sits in the open gap at the bottom of the arc, clear of the needle.
+        Text(
+            format(value),
+            style = KnackTheme.type.bodyBold,
+            color = bench.title,
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp).testTag("dial-value"),
+        )
     }
 }
 
@@ -183,19 +191,16 @@ private fun DrawScope.drawDial(
         val dir = Offset(cos(a), sin(a))
         drawLine(colors.ticks, center + dir * (radius * TICK_INNER), center + dir * (radius - stroke), 2.dp.toPx())
     }
-    // The knob is a brass coin with an ink rim and a pointer.
+    // The needle starts at the knob's center and points at the value on the arc.
+    val dir = Offset(cos(angle * DEGREES_TO_RADIANS), sin(angle * DEGREES_TO_RADIANS))
+    val tip = center + dir * (radius * NEEDLE_REACH)
+    drawLine(colors.ink, center, tip, 7.dp.toPx(), StrokeCap.Round)
+    drawLine(colors.knob, center, tip, 3.dp.toPx(), StrokeCap.Round)
+    // The knob is a brass hub with an ink rim, over the needle's root.
     val knob = radius * KNOB_FRACTION
     drawCircle(colors.ink, knob + InkWidth.toPx())
     drawCircle(colors.knob, knob)
     drawCircle(colors.knobRing, knob - InkWidth.toPx() * 2, style = Stroke(2.dp.toPx()))
-    val dir = Offset(cos(angle * DEGREES_TO_RADIANS), sin(angle * DEGREES_TO_RADIANS))
-    drawLine(
-        colors.ink,
-        center + dir * (radius * KNOB_FRACTION * POINTER_FRACTION),
-        center + dir * (radius * KNOB_FRACTION),
-        4.dp.toPx(),
-        StrokeCap.Round,
-    )
 }
 
 /**

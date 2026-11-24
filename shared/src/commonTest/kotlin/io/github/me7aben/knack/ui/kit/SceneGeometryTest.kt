@@ -43,6 +43,16 @@ class PlugGeometryTest {
     }
 
     @Test
+    fun aTapReachesTheNearestSlotWithinAFinger() {
+        val between = (PlugGeometry.slotX(2) + PlugGeometry.slotX(3)) / 2 + 2f
+        assertEquals(3, PlugGeometry.dropSlotAt(Offset(between, 120f), SceneTouch.TOUCH_TARGET_DP))
+        assertNull(
+            PlugGeometry.dropSlotAt(Offset(PlugGeometry.slotX(0), 500f), SceneTouch.TOUCH_TARGET_DP),
+            "far below the plug is not a slot",
+        )
+    }
+
+    @Test
     fun loseTipsAreFoundByTouchAndDoNotOverlap() {
         val tips = (0 until PlugGeometry.SLOTS).associate { "w$it" to PlugGeometry.fanTip(it) }
         assertEquals("w3", PlugGeometry.tipAt(tips.getValue("w3") + Offset(10f, -10f), tips))

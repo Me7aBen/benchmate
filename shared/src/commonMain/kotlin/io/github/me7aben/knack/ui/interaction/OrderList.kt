@@ -39,9 +39,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
@@ -51,7 +49,9 @@ import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.order_move_down
 import io.github.me7aben.knack.resources.order_move_up
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.Haptic
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.feedback.rememberHaptics
 import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import org.jetbrains.compose.resources.stringResource
@@ -150,7 +150,7 @@ private fun Modifier.reorderByDrag(
     drag: ReorderDragState,
     onDropped: (List<String>) -> Unit,
 ): Modifier {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberHaptics()
     val feedback = rememberFeedback()
     return pointerInput(enabled, order) {
         if (!enabled) return@pointerInput
@@ -159,7 +159,7 @@ private fun Modifier.reorderByDrag(
             onDragStart = { pointer ->
                 if (drag.start(pointer)) {
                     idsAtStart = order.map { it.id }
-                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                    haptic.perform(Haptic.Selection)
                 }
             },
             onDrag = { change, amount ->

@@ -4,7 +4,6 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -105,47 +104,51 @@ fun ResultScreen(
         }
     val note = criticalNote?.takeIf { critical }
     CuttingMat(modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .safeContentPadding()
-                .verticalScroll(rememberScrollState())
-                .padding(start = Bench.Gutter, end = Bench.Gutter, top = Bench.Gutter, bottom = ButtonsClearance),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                val close = KnackTheme.bench.title
-                RoundBenchButton(onBack, stringResource(Res.string.close_label)) { drawCross(close) }
-                Text(
-                    procedureTitle,
-                    style = KnackTheme.type.bodyBold,
-                    color = KnackTheme.bench.title,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-                )
-                Spacer(Modifier.size(Bench.BarHeight))
+        // The steps scroll in their own area; the buttons and the buddy live in a bar under it, so
+        // the bar never covers a step, whatever the screen height.
+        Column(Modifier.fillMaxSize().safeContentPadding()) {
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxWidth()
+                    .testTag("result-scroll")
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = Bench.Gutter, end = Bench.Gutter, top = Bench.Gutter, bottom = Bench.Gutter),
+            ) {
+                ResultHeader(procedureTitle, onBack)
+                InspectionTag(score, scale, Modifier.align(Alignment.CenterHorizontally).padding(top = 18.dp))
+                Box(Modifier.padding(top = 20.dp)) {
+                    if (note != null) CriticalWhatHappened(note) else History(score, stepTitles)
+                }
             }
-            InspectionTag(score, scale, Modifier.align(Alignment.CenterHorizontally).padding(top = 18.dp))
-            Box(Modifier.padding(top = 20.dp)) {
-                if (note != null) CriticalWhatHappened(note) else History(score, stepTitles)
-            }
+            ResultBar(buddy, note, onPracticeAgain, onBack)
         }
-        ResultButtons(note, onPracticeAgain, onBack)
-        BenchBuddy(
-            buddy,
-            Modifier
-                .align(Alignment.BottomEnd)
-                .safeContentPadding()
-                .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom)
-                .size(Bench.BuddySize),
-            belly = null,
-        )
     }
 }
 
-/** Room under the scrolling part for the two buttons and the character. */
-private val ButtonsClearance = 190.dp
+@Composable
+private fun ResultHeader(
+    procedureTitle: String,
+    onBack: () -> Unit,
+) {
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        val close = KnackTheme.bench.title
+        RoundBenchButton(onBack, stringResource(Res.string.close_label)) { drawCross(close) }
+        Text(
+            procedureTitle,
+            style = KnackTheme.type.bodyBold,
+            color = KnackTheme.bench.title,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
+        )
+        Spacer(Modifier.size(Bench.BarHeight))
+    }
+}
+
+/** The buddy in the bottom bar: big enough to read its mood, small enough to leave the steps room. */
+private val BarBuddySize = 104.dp
 private val TagWidth = 260.dp
 
 /**
@@ -272,7 +275,6 @@ private fun StepRow(
     title: String,
     step: StepScore,
 ) {
-    val feedback = KnackTheme.feedback
     val bench = KnackTheme.bench
     Row(
         Modifier.fillMaxWidth().padding(vertical = 6.dp).testTag("result-step-$number"),
@@ -280,28 +282,38 @@ private fun StepRow(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         StepSeal(step.deductions)
-        Text(
-            "$number. $title",
-            style = KnackTheme.type.body,
-            color = bench.title,
-            modifier = Modifier.weight(1f),
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis,
-        )
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            step.deductions.distinct().forEach { deduction ->
-                val count = step.deductions.count { it == deduction }
-                val label = deductionLabel(deduction)
-                BenchChip(
-                    if (count > 1) "$label × $count" else label,
-                    color =
-                        when (deduction) {
-                            Deduction.CriticalError -> feedback.critical
-                            Deduction.WrongAnswer, Deduction.NotPassed -> feedback.mistake
-                            Deduction.HintUsed -> bench.brass
-                        },
-                )
-            }
+        // The title gets the row's full width (two lines before it is cut); the deductions go under it.
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text(
+                "$number. $title",
+                style = KnackTheme.type.body,
+                color = bench.title,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("result-step-title-$number"),
+            )
+            if (step.deductions.isNotEmpty()) DeductionChips(step.deductions)
+        }
+    }
+}
+
+@Composable
+private fun DeductionChips(deductions: List<Deduction>) {
+    val feedback = KnackTheme.feedback
+    val bench = KnackTheme.bench
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        deductions.distinct().forEach { deduction ->
+            val count = deductions.count { it == deduction }
+            val label = deductionLabel(deduction)
+            BenchChip(
+                if (count > 1) "$label × $count" else label,
+                color =
+                    when (deduction) {
+                        Deduction.CriticalError -> feedback.critical
+                        Deduction.WrongAnswer, Deduction.NotPassed -> feedback.mistake
+                        Deduction.HintUsed -> bench.brass
+                    },
+            )
         }
     }
 }
@@ -343,35 +355,42 @@ private fun StepSeal(deductions: List<Deduction>) {
 
 private enum class Seal { Clean, Critical, Mistake, Hint }
 
-/** Practice again (or the failed step) and back, kept clear of the buddy's corner. */
+/** The bar under the steps: practice again (or the failed step) and back, with the buddy beside them. */
 @Composable
-private fun BoxScope.ResultButtons(
+private fun ResultBar(
+    buddy: BuddyState,
     note: CriticalNote?,
     onPracticeAgain: () -> Unit,
     onBack: () -> Unit,
 ) {
-    Column(
+    HorizontalDivider(color = KnackTheme.bench.ink.copy(alpha = 0.25f))
+    Row(
         Modifier
-            .align(Alignment.BottomStart)
-            .safeContentPadding()
-            .padding(start = Bench.Gutter, end = Bench.BuddyLane + Bench.Gutter, bottom = 34.dp)
-            .widthIn(max = 520.dp)
-            .fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
+            .fillMaxWidth()
+            .padding(start = Bench.Gutter, end = Bench.BuddyEnd, top = 12.dp, bottom = 12.dp)
+            .testTag("result-bar"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        BrassButton(
-            if (note != null) {
-                stringResource(Res.string.result_practice_step, note.stepNumber)
-            } else {
-                stringResource(Res.string.result_practice_again)
-            },
-            onPracticeAgain,
-            Modifier.fillMaxWidth().testTag("result-again"),
-        )
-        BenchOutlinedButton(
-            stringResource(Res.string.result_back),
-            onBack,
-            Modifier.fillMaxWidth().testTag("result-back"),
-        )
+        Column(
+            Modifier.weight(1f).widthIn(max = 520.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            BrassButton(
+                if (note != null) {
+                    stringResource(Res.string.result_practice_step, note.stepNumber)
+                } else {
+                    stringResource(Res.string.result_practice_again)
+                },
+                onPracticeAgain,
+                Modifier.fillMaxWidth().testTag("result-again"),
+            )
+            BenchOutlinedButton(
+                stringResource(Res.string.result_back),
+                onBack,
+                Modifier.fillMaxWidth().testTag("result-back"),
+            )
+        }
+        BenchBuddy(buddy, Modifier.size(BarBuddySize), belly = null)
     }
 }

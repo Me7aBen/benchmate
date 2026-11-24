@@ -1,7 +1,5 @@
 package io.github.me7aben.knack.ui.feedback
 
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -11,11 +9,11 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
-private class RecordingHaptics : HapticFeedback {
-    val played = mutableListOf<HapticFeedbackType>()
+private class RecordingHaptics : Haptics {
+    val played = mutableListOf<Haptic>()
 
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) {
-        played += hapticFeedbackType
+    override fun perform(haptic: Haptic) {
+        played += haptic
     }
 }
 
@@ -72,7 +70,7 @@ class FeedbackTest {
         muted = false
         feedback.play(FeedbackEvent.Error)
 
-        assertEquals(listOf(HapticFeedbackType.Confirm, HapticFeedbackType.Reject), haptics.played)
+        assertEquals(listOf(Haptic.Success, Haptic.Warning), haptics.played)
         assertEquals(listOf(FeedbackEvent.Error), sounds.played, "only the unmuted event sounds")
     }
 
@@ -95,7 +93,33 @@ class FeedbackTest {
     fun onlyTickAndInRangeAreOngoing() {
         val ongoing = FeedbackEvent.entries.filter { it.isOngoing }
         assertEquals(listOf(FeedbackEvent.Tick, FeedbackEvent.InRange), ongoing)
-        assertTrue(ongoing.all { it.haptic == HapticFeedbackType.SegmentTick })
+        assertTrue(ongoing.none { it.haptic in setOf(Haptic.Success, Haptic.Warning, Haptic.Failure) })
+    }
+
+    @Test
+    fun eachEventHasItsHaptic() {
+        val table = FeedbackEvent.entries.associateWith { it.haptic }
+        assertEquals(
+            mapOf(
+                FeedbackEvent.Correct to Haptic.Success,
+                FeedbackEvent.Error to Haptic.Warning,
+                FeedbackEvent.Critical to Haptic.Failure,
+                FeedbackEvent.Hint to Haptic.Light,
+                FeedbackEvent.StepComplete to Haptic.Success,
+                FeedbackEvent.PracticeComplete to Haptic.Success,
+                FeedbackEvent.Tick to Haptic.Light,
+                FeedbackEvent.InRange to Haptic.Medium,
+            ),
+            table,
+        )
+    }
+
+    @Test
+    fun hapticsStayWhenSoundIsMuted() {
+        val haptics = RecordingHaptics()
+        val feedback = Feedback(haptics, RecordingSounds()) { true }
+        FeedbackEvent.entries.forEach(feedback::play)
+        assertEquals(FeedbackEvent.entries.map { it.haptic }, haptics.played)
     }
 
     @Test

@@ -19,10 +19,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.drawscope.withTransform
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChange
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.progressBarRangeInfo
@@ -36,7 +34,9 @@ import io.github.me7aben.knack.resources.crimper_die
 import io.github.me7aben.knack.resources.crimper_too_hard
 import io.github.me7aben.knack.resources.crimper_too_soft
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.Haptic
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.feedback.rememberHaptics
 import io.github.me7aben.knack.ui.interaction.Mark
 import io.github.me7aben.knack.ui.interaction.VerdictFeedback
 import io.github.me7aben.knack.ui.interaction.isMistake
@@ -85,7 +85,7 @@ fun CrimperScene(
             stringResource(Res.string.crimper_die),
         )
     val description = stringResource(Res.string.crimper_description, (fraction.floatValue * PERCENT).roundToInt())
-    val text = rememberTextMeasurer()
+    val text = rememberTextMeasurer(SceneText.CACHE)
 
     Canvas(
         modifier
@@ -125,7 +125,7 @@ private fun Modifier.squeezing(
     squeezing: MutableState<Boolean>,
     onRelease: (Float) -> Unit,
 ): Modifier {
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberHaptics()
     return pointerInput(enabled) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
@@ -136,7 +136,7 @@ private fun Modifier.squeezing(
             down.consume()
             squeezing.value = true
             fraction.floatValue = 0f
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            haptic.perform(Haptic.Medium)
             var dragged = 0f
             drag(down.id) { change ->
                 dragged += change.positionChange().x / scale

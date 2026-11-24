@@ -7,6 +7,10 @@ import io.github.me7aben.knack.model.Procedure
 import io.github.me7aben.knack.model.Step
 import io.github.me7aben.knack.model.ValidationError
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.trace_stop_led
+import io.github.me7aben.knack.resources.trace_stop_minus
+import io.github.me7aben.knack.resources.trace_stop_plus
+import io.github.me7aben.knack.resources.trace_stop_resistor
 import io.github.me7aben.knack.ui.catalog.KitArt
 import io.github.me7aben.knack.ui.interaction.Swatch
 import org.jetbrains.compose.resources.MissingResourceException
@@ -22,6 +26,8 @@ class BundledKit(
     val art: KitArt,
     val stepArt: (Step) -> Painter? = { null },
     val swatchFor: (String) -> Swatch? = { null },
+    /** For a tap-sequence step that follows the current: its stops, in order, for the legend. */
+    val traceStops: (Step) -> List<TraceStop>? = { null },
 ) {
     /** The kit's id: the name of its folder, e.g. `rj45-t568b`. */
     val id: String get() = folder.substringAfterLast('/')
@@ -55,7 +61,22 @@ object BundledKits {
             swatchFor = T568B::swatchFor,
         )
 
-    val all: List<BundledKit> = listOf(rj45)
+    /** Lighting an LED on a breadboard. The LED close-up and the finished board stand in for photos. */
+    val breadboard: BundledKit =
+        BundledKit(
+            folder = "files/kits/breadboard-led",
+            art = KitArt.Breadboard,
+            stepArt = { step ->
+                when (step.id) {
+                    "find-anode" -> LedPainter()
+                    "trace-current" -> BreadboardPainter()
+                    else -> null
+                }
+            },
+            traceStops = { step -> if (step.id == "trace-current") BreadboardTrace.Stops else null },
+        )
+
+    val all: List<BundledKit> = listOf(rj45, breadboard)
 
     /**
      * Reads and validates the package of [kit] through [PackageLoader]. Bundled kits have no image
@@ -78,4 +99,43 @@ object BundledKits {
             is LoadResult.Invalid -> KitState.Broken(kit, result.errors)
         }
     }
+}
+
+/** The four stops of the current on the breadboard kit, with their legend colors and badge places. */
+object BreadboardTrace {
+    val Stops: List<TraceStop> =
+        listOf(
+            TraceStop(
+                "plus-rail",
+                Res.string.trace_stop_plus,
+                androidx.compose.ui.graphics
+                    .Color(0xFFD32F2F),
+                androidx.compose.ui.geometry
+                    .Offset(-34f, -18f),
+            ),
+            TraceStop(
+                "resistor",
+                Res.string.trace_stop_resistor,
+                androidx.compose.ui.graphics
+                    .Color(0xFFC9A227),
+                androidx.compose.ui.geometry
+                    .Offset(-38f, 0f),
+            ),
+            TraceStop(
+                "led",
+                Res.string.trace_stop_led,
+                androidx.compose.ui.graphics
+                    .Color(0xFFD7262E),
+                androidx.compose.ui.geometry
+                    .Offset(38f, 0f),
+            ),
+            TraceStop(
+                "minus-rail",
+                Res.string.trace_stop_minus,
+                androidx.compose.ui.graphics
+                    .Color(0xFF3B6FD9),
+                androidx.compose.ui.geometry
+                    .Offset(36f, -14f),
+            ),
+        )
 }

@@ -1,7 +1,10 @@
 {
   "schemaVersion": 1,
   "id": "rj45-t568b",
-  "title": { "en": "Crimp an RJ45 cable", "es": "Crimpar un cable RJ45" },
+  "title": {
+    "en": "Crimp an RJ45 cable",
+    "es": "Crimpar un cable RJ45"
+  },
   "summary": {
     "en": "Terminate a Cat5e/Cat6 cable with an RJ45 plug using the T568B wiring standard, then check it.",
     "es": "Termina un cable Cat5e/Cat6 con un conector RJ45 según el estándar T568B y luego verifícalo."
@@ -11,29 +14,62 @@
     {
       "type": "checklist",
       "id": "gather",
-      "instruction": { "en": "Gather what you need", "es": "Reúne lo que necesitas" },
+      "instruction": {
+        "en": "Gather what you need",
+        "es": "Reúne lo que necesitas"
+      },
       "hint": {
-        "en": "The plug must match the cable category: Cat6 plugs for Cat6 cable.",
-        "es": "El conector debe coincidir con la categoría del cable: conectores Cat6 para cable Cat6."
+        "en": "Use plugs made for your cable's category, printed on the cable (Cat5e or Cat6): a Cat6 cable needs Cat6 plugs.",
+        "es": "Usa conectores de la misma categoría que el cable, que viene impresa en él (Cat5e o Cat6): un cable Cat6 necesita conectores Cat6."
       },
       "items": [
-        { "id": "cable", "label": { "en": "Cat5e or Cat6 twisted-pair cable", "es": "Cable de par trenzado Cat5e o Cat6" } },
-        { "id": "plugs", "label": { "en": "RJ45 plugs of the same category", "es": "Conectores RJ45 de la misma categoría" } },
-        { "id": "stripper", "label": { "en": "Cable stripper", "es": "Pelacables" } },
-        { "id": "crimper", "label": { "en": "RJ45 crimping tool", "es": "Crimpadora RJ45" } },
-        { "id": "tester", "label": { "en": "Cable tester", "es": "Probador de cables" } }
+        {
+          "id": "cable",
+          "label": {
+            "en": "Cat5e or Cat6 twisted-pair cable",
+            "es": "Cable de par trenzado Cat5e o Cat6"
+          }
+        },
+        {
+          "id": "plugs",
+          "label": {
+            "en": "RJ45 plugs of the same category",
+            "es": "Conectores RJ45 de la misma categoría"
+          }
+        },
+        {
+          "id": "stripper",
+          "label": {
+            "en": "Cable stripper",
+            "es": "Pelacables"
+          }
+        },
+        {
+          "id": "crimper",
+          "label": {
+            "en": "RJ45 crimping tool",
+            "es": "Crimpadora RJ45"
+          }
+        },
+        {
+          "id": "tester",
+          "label": {
+            "en": "Cable tester",
+            "es": "Probador de cables"
+          }
+        }
       ]
     },
     {
       "type": "setValue",
       "id": "strip-jacket",
       "instruction": {
-        "en": "Set how much of the outer jacket to strip",
-        "es": "Indica cuánta cubierta exterior vas a pelar"
+        "en": "Turn the dial to how much of the outer jacket (the grey cover) you strip off",
+        "es": "Gira el dial hasta cuánto de la cubierta exterior (el forro gris) vas a quitar"
       },
       "hint": {
-        "en": "About 25 mm leaves room to untwist and straighten the pairs; you trim them shorter later.",
-        "es": "Unos 25 mm dejan espacio para destrenzar y enderezar los pares; luego los recortas."
+        "en": "About 25 mm, roughly the width of a thumb. That leaves room to untwist and straighten the wire pairs; you cut them shorter in a later step.",
+        "es": "Unos 25 mm, más o menos el ancho de un pulgar. Así queda espacio para destrenzar y enderezar los pares de cables; después los cortas más cortos."
       },
       "min": 0,
       "max": 50,
@@ -47,67 +83,124 @@
       "id": "t568b-order",
       "scene": "rj45-plug",
       "instruction": {
-        "en": "Line up the wires in T568B order, pin 1 to pin 8",
-        "es": "Ordena los cables según T568B, del pin 1 al pin 8"
+        "en": "Put each wire in its slot following T568B, from pin 1 on the left to pin 8",
+        "es": "Pon cada cable en su ranura según T568B, del pin 1 a la izquierda al pin 8"
       },
       "hint": {
-        "en": "Orange pair first. The green pair is split: white/green on pin 3, green on pin 6.",
-        "es": "Primero el par naranja. El par verde va separado: blanco/verde en el pin 3, verde en el pin 6."
+        "en": "Pins are the 8 slots, numbered 1 to 8 from the left. T568B order: white-orange, orange, white-green, blue, white-blue, green, white-brown, brown. Notice the green pair is split around the blues.",
+        "es": "Los pines son las 8 ranuras, numeradas del 1 al 8 desde la izquierda. Orden T568B: blanco-naranja, naranja, blanco-verde, azul, blanco-azul, verde, blanco-marrón, marrón. Fíjate que el par verde queda separado por los azules."
       },
       "items": [
         {
           "id": "blue",
-          "label": { "en": "Blue", "es": "Azul" },
-          "explain": { "en": "Blue goes on pin 4, in the middle.", "es": "El azul va en el pin 4, al centro." }
+          "label": {
+            "en": "Blue",
+            "es": "Azul"
+          },
+          "explain": {
+            "en": "Blue goes in pin 4, in the middle.",
+            "es": "El azul va en el pin 4, en el centro."
+          }
         },
         {
           "id": "white-brown",
-          "label": { "en": "White / brown", "es": "Blanco / marrón" },
-          "explain": { "en": "The brown pair closes the row: pins 7 and 8.", "es": "El par marrón cierra la fila: pines 7 y 8." }
+          "label": {
+            "en": "White / brown",
+            "es": "Blanco / marrón"
+          },
+          "explain": {
+            "en": "White-brown goes in pin 7, next to last.",
+            "es": "El blanco-marrón va en el pin 7, el penúltimo."
+          }
         },
         {
           "id": "orange",
-          "label": { "en": "Orange", "es": "Naranja" },
-          "explain": { "en": "In T568B the orange pair takes pins 1 and 2.", "es": "En T568B el par naranja ocupa los pines 1 y 2." }
+          "label": {
+            "en": "Orange",
+            "es": "Naranja"
+          },
+          "explain": {
+            "en": "Orange goes in pin 2, right after white-orange.",
+            "es": "El naranja va en el pin 2, justo después del blanco-naranja."
+          }
         },
         {
           "id": "green",
-          "label": { "en": "Green", "es": "Verde" },
-          "explain": { "en": "Green is split from its pair and goes on pin 6.", "es": "El verde se separa de su par y va en el pin 6." }
+          "label": {
+            "en": "Green",
+            "es": "Verde"
+          },
+          "explain": {
+            "en": "Green goes in pin 6: it is split from white-green by the two blues.",
+            "es": "El verde va en el pin 6: queda separado del blanco-verde por los dos azules."
+          }
         },
         {
           "id": "white-orange",
-          "label": { "en": "White / orange", "es": "Blanco / naranja" },
-          "explain": { "en": "White/orange is pin 1.", "es": "El blanco/naranja es el pin 1." }
+          "label": {
+            "en": "White / orange",
+            "es": "Blanco / naranja"
+          },
+          "explain": {
+            "en": "White-orange goes in pin 1, the first slot on the left.",
+            "es": "El blanco-naranja va en el pin 1, la primera ranura de la izquierda."
+          }
         },
         {
           "id": "white-blue",
-          "label": { "en": "White / blue", "es": "Blanco / azul" },
-          "explain": { "en": "White/blue is pin 5, next to blue.", "es": "El blanco/azul es el pin 5, junto al azul." }
+          "label": {
+            "en": "White / blue",
+            "es": "Blanco / azul"
+          },
+          "explain": {
+            "en": "White-blue goes in pin 5, right after blue.",
+            "es": "El blanco-azul va en el pin 5, justo después del azul."
+          }
         },
         {
           "id": "brown",
-          "label": { "en": "Brown", "es": "Marrón" },
-          "explain": { "en": "Brown is the last wire, pin 8.", "es": "El marrón es el último cable, pin 8." }
+          "label": {
+            "en": "Brown",
+            "es": "Marrón"
+          },
+          "explain": {
+            "en": "Brown goes in pin 8, the last slot on the right.",
+            "es": "El marrón va en el pin 8, la última ranura de la derecha."
+          }
         },
         {
           "id": "white-green",
-          "label": { "en": "White / green", "es": "Blanco / verde" },
-          "explain": { "en": "White/green goes on pin 3, before blue.", "es": "El blanco/verde va en el pin 3, antes del azul." }
+          "label": {
+            "en": "White / green",
+            "es": "Blanco / verde"
+          },
+          "explain": {
+            "en": "White-green goes in pin 3, just before blue.",
+            "es": "El blanco-verde va en el pin 3, justo antes del azul."
+          }
         }
       ],
-      "correctOrder": ["white-orange", "orange", "white-green", "blue", "white-blue", "green", "white-brown", "brown"]
+      "correctOrder": [
+        "white-orange",
+        "orange",
+        "white-green",
+        "blue",
+        "white-blue",
+        "green",
+        "white-brown",
+        "brown"
+      ]
     },
     {
       "type": "setValue",
       "id": "trim-wires",
       "instruction": {
-        "en": "Trim the wires straight across: set how long they stick out of the jacket",
-        "es": "Corta los cables en línea recta: indica cuánto sobresalen de la cubierta"
+        "en": "Cut the wires straight across: turn the dial to how much sticks out of the jacket",
+        "es": "Corta los cables en línea recta: gira el dial hasta cuánto sobresalen del forro"
       },
       "hint": {
-        "en": "About 13 mm. Longer and the jacket ends outside the plug; shorter and the wires miss the contacts.",
-        "es": "Unos 13 mm. Si quedan más largos, la cubierta termina fuera del conector; si quedan más cortos, no llegan a los contactos."
+        "en": "About 13 mm. If they are longer, the grey jacket ends outside the plug and the plug can't grip it; if shorter, the wires don't reach the gold contacts.",
+        "es": "Unos 13 mm. Si quedan más largos, el forro gris termina fuera del conector y no lo sujeta; si quedan más cortos, los cables no llegan a los contactos dorados."
       },
       "min": 5,
       "max": 30,
@@ -120,24 +213,102 @@
       "type": "tapZone",
       "id": "inspect-plug",
       "instruction": {
-        "en": "Inspect the plug before you use it: tap the bent contact",
-        "es": "Revisa el conector antes de usarlo: toca el contacto doblado"
+        "en": "Check the plug before using it: tap the bent gold contact",
+        "es": "Revisa el conector antes de usarlo: toca el contacto dorado doblado"
       },
       "hint": {
-        "en": "A bent contact sits tilted and looks darker. It will not pierce its wire, so that plug goes in the bin.",
-        "es": "Un contacto doblado se ve inclinado y más oscuro. No perforará su cable, así que ese conector va a la basura."
+        "en": "Contacts are the 8 gold strips. A bent one leans to the side and looks darker. It would not cut into its wire, so that plug goes in the bin.",
+        "es": "Los contactos son las 8 tiras doradas. Uno doblado se ve inclinado y más oscuro. No cortaría su cable, así que ese conector se descarta."
       },
       "zones": [
-        { "id": "pin1", "left": 0.185, "top": 0.1429, "right": 0.2475, "bottom": 0.5714, "explain": { "en": "Contact 1 is straight.", "es": "El contacto 1 está recto." } },
-        { "id": "pin2", "left": 0.27, "top": 0.1429, "right": 0.3325, "bottom": 0.5714, "explain": { "en": "Contact 2 is straight.", "es": "El contacto 2 está recto." } },
-        { "id": "pin3", "left": 0.355, "top": 0.1429, "right": 0.4175, "bottom": 0.5714, "explain": { "en": "Contact 3 is straight.", "es": "El contacto 3 está recto." } },
-        { "id": "pin4", "left": 0.44, "top": 0.1429, "right": 0.5025, "bottom": 0.5714, "explain": { "en": "Contact 4 is straight.", "es": "El contacto 4 está recto." } },
-        { "id": "pin5", "left": 0.525, "top": 0.1429, "right": 0.5875, "bottom": 0.5714, "explain": { "en": "Contact 5 is straight.", "es": "El contacto 5 está recto." } },
-        { "id": "pin6", "left": 0.61, "top": 0.1429, "right": 0.6725, "bottom": 0.5714 },
-        { "id": "pin7", "left": 0.695, "top": 0.1429, "right": 0.7575, "bottom": 0.5714, "explain": { "en": "Contact 7 is straight.", "es": "El contacto 7 está recto." } },
-        { "id": "pin8", "left": 0.78, "top": 0.1429, "right": 0.8425, "bottom": 0.5714, "explain": { "en": "Contact 8 is straight.", "es": "El contacto 8 está recto." } }
+        {
+          "id": "pin1",
+          "left": 0.185,
+          "top": 0.1429,
+          "right": 0.2475,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 1 is straight.",
+            "es": "El contacto 1 está recto."
+          }
+        },
+        {
+          "id": "pin2",
+          "left": 0.27,
+          "top": 0.1429,
+          "right": 0.3325,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 2 is straight.",
+            "es": "El contacto 2 está recto."
+          }
+        },
+        {
+          "id": "pin3",
+          "left": 0.355,
+          "top": 0.1429,
+          "right": 0.4175,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 3 is straight.",
+            "es": "El contacto 3 está recto."
+          }
+        },
+        {
+          "id": "pin4",
+          "left": 0.44,
+          "top": 0.1429,
+          "right": 0.5025,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 4 is straight.",
+            "es": "El contacto 4 está recto."
+          }
+        },
+        {
+          "id": "pin5",
+          "left": 0.525,
+          "top": 0.1429,
+          "right": 0.5875,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 5 is straight.",
+            "es": "El contacto 5 está recto."
+          }
+        },
+        {
+          "id": "pin6",
+          "left": 0.61,
+          "top": 0.1429,
+          "right": 0.6725,
+          "bottom": 0.5714
+        },
+        {
+          "id": "pin7",
+          "left": 0.695,
+          "top": 0.1429,
+          "right": 0.7575,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 7 is straight.",
+            "es": "El contacto 7 está recto."
+          }
+        },
+        {
+          "id": "pin8",
+          "left": 0.78,
+          "top": 0.1429,
+          "right": 0.8425,
+          "bottom": 0.5714,
+          "explain": {
+            "en": "Contact 8 is straight.",
+            "es": "El contacto 8 está recto."
+          }
+        }
       ],
-      "correctZoneIds": ["pin6"]
+      "correctZoneIds": [
+        "pin6"
+      ]
     },
     {
       "type": "hold",
@@ -145,12 +316,12 @@
       "scene": "crimper",
       "critical": true,
       "instruction": {
-        "en": "Push the wires to the end of the plug, then squeeze the crimper until the ratchet releases",
-        "es": "Empuja los cables hasta el fondo del conector y aprieta la crimpadora hasta que se libere el trinquete"
+        "en": "Push the wires to the end of the plug, then squeeze the crimper until it clicks",
+        "es": "Empuja los cables hasta el fondo del conector y aprieta la crimpadora hasta que haga clic"
       },
       "hint": {
-        "en": "Let go only inside the window, after the click. A half crimp works on the bench and fails in the wall.",
-        "es": "Suelta solo dentro de la ventana, después del clic. Un crimpado a medias funciona en la mesa y falla en la pared."
+        "en": "Crimping means pressing the plug so its contacts cut into the wires. Drag the brass knob toward the other handle and let go when the needle is in the green CLICK window, after the ratchet (the tool's lock) releases. A half crimp seems to work but fails later.",
+        "es": "Crimpar es apretar el conector para que sus contactos corten los cables. Arrastra la perilla dorada hacia el otro mango y suelta cuando la aguja esté en la ventana verde CLIC, después de que se libere el trinquete (el seguro de la herramienta). Un crimpado a medias parece funcionar, pero falla después."
       },
       "fillMillis": 2000,
       "windowStart": 0.85,
@@ -159,16 +330,43 @@
     {
       "type": "checklist",
       "id": "verify",
-      "instruction": { "en": "Check the finished cable", "es": "Verifica el cable terminado" },
+      "instruction": {
+        "en": "Check the finished cable",
+        "es": "Verifica el cable terminado"
+      },
       "hint": {
-        "en": "If any check fails, cut the plug off and start again from stripping.",
-        "es": "Si alguna verificación falla, corta el conector y empieza otra vez desde el pelado."
+        "en": "Look at each point on your real cable. If one fails, cut the plug off and start again from stripping the jacket.",
+        "es": "Mira cada punto en tu cable real. Si alguno falla, corta el conector y empieza otra vez desde quitar el forro."
       },
       "items": [
-        { "id": "reach", "label": { "en": "All eight wires reach the front of the plug", "es": "Los ocho cables llegan al frente del conector" } },
-        { "id": "jacket", "label": { "en": "The jacket sits inside the plug, under the strain relief", "es": "La cubierta queda dentro del conector, bajo el retén" } },
-        { "id": "colors", "label": { "en": "The colors read in T568B order through the plug", "es": "Los colores se ven en orden T568B a través del conector" } },
-        { "id": "tested", "label": { "en": "The tester lights pins 1 to 8 in sequence", "es": "El probador enciende los pines del 1 al 8 en secuencia" } }
+        {
+          "id": "reach",
+          "label": {
+            "en": "All eight wires reach the front of the plug",
+            "es": "Los ocho cables llegan al frente del conector"
+          }
+        },
+        {
+          "id": "jacket",
+          "label": {
+            "en": "The jacket sits inside the plug, under the strain relief",
+            "es": "La cubierta queda dentro del conector, bajo el retén"
+          }
+        },
+        {
+          "id": "colors",
+          "label": {
+            "en": "The colors read in T568B order through the plug",
+            "es": "Los colores se ven en orden T568B a través del conector"
+          }
+        },
+        {
+          "id": "tested",
+          "label": {
+            "en": "The tester lights pins 1 to 8 in sequence",
+            "es": "El probador enciende los pines del 1 al 8 en secuencia"
+          }
+        }
       ]
     }
   ]

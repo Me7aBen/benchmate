@@ -1,11 +1,10 @@
 package io.github.me7aben.knack.ui.practice
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxScope
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -34,6 +33,7 @@ import io.github.me7aben.knack.ui.interaction.TapMode
 import io.github.me7aben.knack.ui.interaction.TapZoneImage
 import io.github.me7aben.knack.ui.kit.BundledKit
 import io.github.me7aben.knack.ui.theme.BrassButton
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 import kotlin.math.roundToInt
 
@@ -59,30 +59,17 @@ fun PracticeScreen(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    LaunchedEffect(session.finished) { if (session.finished) onFinished() }
-    val step = session.step ?: return
+    LaunchedEffect(session.completed) {
+        if (session.completed) {
+            delay(KIT_DONE_MILLIS)
+            onFinished()
+        }
+    }
+    val step = session.displayedStep ?: return
     val language = contentLanguage()
     val buddy by rememberBuddyState(feedback)
     val procedure = session.procedure
-    val modeLabel =
-        stringResource(
-            if (session.mode ==
-                Mode.Exam
-            ) {
-                Res.string.catalog_exam
-            } else {
-                Res.string.catalog_practice
-            },
-        )
-    val header =
-        StepHeader(
-            title = step.instruction.forLanguage(language),
-            caption = "${procedure.title.forLanguage(language)} · $modeLabel",
-            index = session.state.stepIndex,
-            total = procedure.steps.size,
-            critical = step.critical,
-            criticalSteps = procedure.steps.indices.filterTo(mutableSetOf()) { procedure.steps[it].critical },
-        )
+    val header = stepHeader(session, step, language)
     PracticeStepFrame(
         header = header,
         buddy = buddy,
@@ -91,42 +78,41 @@ fun PracticeScreen(
             StepActions(
                 onClose = onClose,
                 onMuteChange = onMuteChange,
-                onHint = if (session.canShowHint) session::showHint else null,
+                onHint = if (session.mode == Mode.Practice && step.hint != null) session::showHint else null,
+                hintEnabled = session.canShowHint,
                 onRetry = session::retry,
             ),
         modifier = modifier.testTag("practice-${step.id}"),
-        notice = noticeFor(session, step, language),
-        footer = { StepFooter(session, step, language) },
+        footer = { StepFooter(session, step) },
+        speech = step.hint?.takeIf { session.state.hintVisible }?.forLanguage(language),
+        overlay =
+            panelTextFor(session, step, language)?.let { text ->
+                {
+                    FeedbackPanel(text, session::continueAfterFeedback, Modifier.align(Alignment.BottomCenter))
+                }
+            },
     ) {
         StepBench(session, step, kit, language)
     }
 }
 
-/** The hint once shown, and the check button for the steps that are not answered by a gesture. */
+/** The check button for the steps that are not answered by a gesture; the hint is said by the buddy. */
 @Composable
 private fun StepFooter(
     session: PracticeSession,
     step: Step,
-    language: String,
 ) {
-    val hint = step.hint?.takeIf { session.state.hintVisible }
-    val needsCheck = !StepBinding.answersOnGesture(step)
-    if (hint == null && !needsCheck) return
-    Column(
-        Modifier.fillMaxWidth(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        hint?.let { HintCard(it.forLanguage(language), Modifier.fillMaxWidth()) }
-        if (needsCheck) {
-            BrassButton(
-                stringResource(Res.string.practice_check),
-                { session.submitDraft(step.id) },
-                Modifier.widthIn(min = 240.dp).testTag("step-check"),
-                enabled = session.pendingAnswer != null,
-            )
-        }
-    }
+    if (StepBinding.answersOnGesture(step)) return
+    BrassButton(
+        stringResource(Res.string.practice_check),
+        { session.submitDraft(step.id) },
+        Modifier
+            .fillMaxWidth()
+            .wrapContentWidth()
+            .widthIn(min = 240.dp)
+            .testTag("step-check"),
+        enabled = session.pendingAnswer != null,
+    )
 }
 
 @Composable
@@ -148,10 +134,17 @@ private fun BoxScope.StepBench(
                 OrderBench(session, step, kit, language)
             }
         is Step.Checklist -> ChecklistBench(session, step, language)
-        is Step.DragToTarget -> DragBench(session, step, language)
+        is Step.DragToTarget ->
+            if (step.scene ==
+                Scenes.BREADBOARD
+            ) {
+                BreadboardBench(session, step, language)
+            } else {
+                DragBench(session, step, language)
+            }
         is Step.SetValue ->
             Dial(
-                value = (session.draft as Draft.Value).value.toFloat(),
+                value = (session.displayedDraft as Draft.Value).value.toFloat(),
                 onValueChange = { session.edit(Draft.Value(it.toDouble())) },
                 valueRange = step.min.toFloat()..step.max.toFloat(),
                 modifier = centered.widthIn(max = 360.dp).testTag("step-dial"),
@@ -161,17 +154,14 @@ private fun BoxScope.StepBench(
             )
         is Step.Hold -> HoldBench(session, step, centered)
         is Step.TapZone ->
-            StepImage(step, kit, centered, marks, TapMode.Single, emptyList()) {
-                session.submit(step.id, StepBinding.tapped(it))
+            if (step.scene == Scenes.BREADBOARD) {
+                PowerBench(session, step)
+            } else {
+                StepImage(step, kit, centered, marks, TapMode.Single, emptyList()) {
+                    session.submit(step.id, StepBinding.tapped(it))
+                }
             }
-        is Step.TapSequence -> {
-            val path = (session.draft as Draft.Path).zoneIds
-            StepImage(step, kit, centered, marks, TapMode.Sequence, path) { id ->
-                val next = Draft.Path(path + id)
-                session.edit(next)
-                StepBinding.answerFor(step, next)?.let { session.submit(step.id, it) }
-            }
-        }
+        is Step.TapSequence -> SequenceBench(session, step, kit, centered)
     }
 }
 
@@ -182,7 +172,7 @@ private fun OrderBench(
     kit: BundledKit,
     language: String,
 ) = OrderList(
-    StepItems.orderItems(step, session.draft as Draft.Ordered, language, kit.swatchFor),
+    StepItems.orderItems(step, session.displayedDraft as Draft.Ordered, language, kit.swatchFor),
     onOrderChanged = { session.edit(Draft.Ordered(it)) },
     modifier = Modifier.fillMaxWidth(),
     marks = session.marks,
@@ -194,7 +184,7 @@ private fun ChecklistBench(
     step: Step.Checklist,
     language: String,
 ) {
-    val checked = (session.draft as Draft.Checked).itemIds
+    val checked = (session.displayedDraft as Draft.Checked).itemIds
     Checklist(
         StepItems.checklistItems(step, language),
         checked = checked,
@@ -210,7 +200,7 @@ private fun DragBench(
     step: Step.DragToTarget,
     language: String,
 ) {
-    val placed = (session.draft as Draft.Placed).pieceToTarget
+    val placed = (session.displayedDraft as Draft.Placed).pieceToTarget
     DragToTarget(
         pieces = StepItems.dragPieces(step, language),
         targets = StepItems.dropTargets(step, language),
@@ -225,7 +215,7 @@ private fun DragBench(
 
 /** A tap-zone or tap-sequence step on the kit's drawing; without one, the zones are drawn as outlines. */
 @Composable
-private fun StepImage(
+internal fun StepImage(
     step: Step,
     kit: BundledKit,
     modifier: Modifier,
@@ -273,4 +263,36 @@ private fun formatWithUnit(
             ((value * TENTHS).roundToInt() / TENTHS).toString()
         }
     return step.unit?.let { "$number $it" } ?: number
+}
+
+/** How long "kit completed" shows before the result. */
+private const val KIT_DONE_MILLIS = 1_600L
+
+/** Whether this panel follows an answer that moved the practice on (its bead is filled). */
+private fun StepFeedback?.advances(): Boolean = this is StepFeedback.Correct || this is StepFeedback.Saved
+
+/** The top of the step: its instruction, the kit and mode (or the next piece), and the beads. */
+@Composable
+private fun stepHeader(
+    session: PracticeSession,
+    step: Step,
+    language: String,
+): StepHeader {
+    val procedure = session.procedure
+    val mode = stringResource(if (session.mode == Mode.Exam) Res.string.catalog_exam else Res.string.catalog_practice)
+    // A right (or saved) answer fills its bead while the panel shows; the end fills them all.
+    val beads =
+        when {
+            session.completed -> procedure.steps.size
+            session.stepFeedback.advances() -> session.displayedIndex + 1
+            else -> session.displayedIndex
+        }
+    return StepHeader(
+        title = step.instruction.forLanguage(language),
+        caption = sceneCaption(session, step, language) ?: "${procedure.title.forLanguage(language)} · $mode",
+        index = beads,
+        total = procedure.steps.size,
+        critical = step.critical,
+        criticalSteps = procedure.steps.indices.filterTo(mutableSetOf()) { procedure.steps[it].critical },
+    )
 }

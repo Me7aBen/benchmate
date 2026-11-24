@@ -33,14 +33,14 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.hold_button
 import io.github.me7aben.knack.ui.feedback.FeedbackEvent
+import io.github.me7aben.knack.ui.feedback.Haptic
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
+import io.github.me7aben.knack.ui.feedback.rememberHaptics
 import io.github.me7aben.knack.ui.theme.InkWidth
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NumericStyle
@@ -144,14 +144,14 @@ private fun Modifier.holdToFill(
     onRelease: (Float) -> Unit,
 ): Modifier {
     val scope = rememberCoroutineScope()
-    val haptic = LocalHapticFeedback.current
+    val haptic = rememberHaptics()
     val currentOnRelease by rememberUpdatedState(onRelease)
     return pointerInput(enabled, fillMillis) {
         if (!enabled) return@pointerInput
         awaitEachGesture {
             awaitFirstDown()
             onPressedChange(true)
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            haptic.perform(Haptic.Medium)
             val filling =
                 scope.launch {
                     progress.snapTo(0f)

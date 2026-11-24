@@ -41,6 +41,8 @@ sealed interface Step {
         override val hint: LocalizedText? = null,
         override val critical: Boolean = false,
         override val image: String? = null,
+        /** A drawn scene to tap on instead of the image (see [Scenes]); null keeps the image. */
+        val scene: String? = null,
     ) : Step
 
     /** Tap points of the image in the right order. */
@@ -69,6 +71,8 @@ sealed interface Step {
         override val hint: LocalizedText? = null,
         override val critical: Boolean = false,
         override val image: String? = null,
+        /** A drawn scene to place the pieces on instead of the bins (see [Scenes]); null keeps the bins. */
+        val scene: String? = null,
     ) : Step
 
     /** Turn a dial or move a slider to a value within a tolerance. */

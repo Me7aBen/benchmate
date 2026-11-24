@@ -1,7 +1,5 @@
 package io.github.me7aben.knack.ui.feedback
 
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-
 /** Something the learner should feel and hear right away. */
 enum class FeedbackEvent {
     /** A right answer. */
@@ -35,18 +33,6 @@ enum class FeedbackEvent {
     /** True for events fired while an interaction is still going on ([Tick], [InRange]), not verdicts. */
     val isOngoing: Boolean get() = this == Tick || this == InRange
 }
-
-internal val FeedbackEvent.haptic: HapticFeedbackType
-    get() =
-        when (this) {
-            FeedbackEvent.Correct,
-            FeedbackEvent.StepComplete,
-            FeedbackEvent.PracticeComplete,
-            -> HapticFeedbackType.Confirm
-            FeedbackEvent.Error, FeedbackEvent.Critical -> HapticFeedbackType.Reject
-            FeedbackEvent.Hint -> HapticFeedbackType.ContextClick
-            FeedbackEvent.Tick, FeedbackEvent.InRange -> HapticFeedbackType.SegmentTick
-        }
 
 // Notes (Hz): A6 1760.0, D6 1174.66.
 private val TickTones = listOf(Tone(1760.0, 12, volume = 0.12))

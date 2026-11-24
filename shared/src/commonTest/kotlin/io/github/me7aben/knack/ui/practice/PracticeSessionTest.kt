@@ -32,38 +32,6 @@ class PracticeSessionTest {
         now
     }) { heard += it }
 
-    private fun rightAnswer(step: Step): Answer =
-        when (step) {
-            is Step.Order -> Answer.Ordered(step.correctOrder)
-            is Step.TapZone -> Answer.Tapped(step.correctZoneIds.first())
-            is Step.TapSequence -> Answer.TappedSequence(step.correctSequence)
-            is Step.DragToTarget -> Answer.Placed(step.placement)
-            is Step.SetValue -> Answer.Value(step.target)
-            is Step.Hold -> Answer.Released((step.windowStart + step.windowEnd) / 2)
-            is Step.Checklist -> Answer.Checked(step.items.mapTo(mutableSetOf()) { it.id })
-        }
-
-    /** Answers like the screen: gestures submit at once, the rest go through the draft and the check button. */
-    private fun PracticeSession.answer(answer: Answer) {
-        val step = step!!
-        if (StepBinding.answersOnGesture(step)) {
-            submit(step.id, answer)
-            return
-        }
-        edit(
-            when (answer) {
-                is Answer.Ordered -> Draft.Ordered(answer.itemIds)
-                is Answer.Value -> Draft.Value(answer.value)
-                is Answer.Checked -> Draft.Checked(answer.itemIds)
-                is Answer.Placed -> Draft.Placed(answer.pieceToTarget)
-                else -> error("not a draft answer: $answer")
-            },
-        )
-        submitDraft(step.id)
-    }
-
-    private fun PracticeSession.answerRight() = answer(rightAnswer(step!!))
-
     @Test
     fun practiceRunWithAHintAMistakeAndACriticalRetry() =
         runTest {
