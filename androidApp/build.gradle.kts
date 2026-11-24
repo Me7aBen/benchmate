@@ -42,5 +42,8 @@ android {
 dependencies {
     implementation(projects.shared)
     implementation(libs.androidx.activity.compose)
+    implementation(libs.androidx.xr.compose)
+    implementation(libs.androidx.xr.scenecore)
+    implementation(libs.androidx.xr.runtime)
     debugImplementation(libs.compose.ui.tooling)
 }
