@@ -1,0 +1,5 @@
+<resources>
+    <!-- Android XR: switch between the shared home space and the app's full space. -->
+    <string name="xr_home_space">Espacio compartido</string>
+    <string name="xr_full_space">Espacio completo</string>
+</resources>
