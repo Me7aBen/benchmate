@@ -104,8 +104,8 @@
     <string name="settings_sound">Sonido</string>
     <string name="settings_vibration">Vibración</string>
     <string name="settings_reminder">Recordatorio diario</string>
-    <string name="settings_import">Importar una práctica</string>
-    <string name="settings_import_hint">Archivo .zip del docente</string>
+    <string name="settings_import">Kits del docente</string>
+    <string name="settings_import_hint">Llegan al unirte a su clase en vivo</string>
     <string name="settings_character">Personaje</string>
     <string name="settings_offline">Funciona sin internet. Sin cuenta. Tus intentos se quedan en este dispositivo.</string>
     <string name="first_title">Practica procedimientos reales</string>

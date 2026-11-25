@@ -57,7 +57,7 @@ private const val DIVIDER_ALPHA = 0.1f
 fun SettingsScreen(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
-    onImportKit: () -> Unit,
+    onTeacherKits: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val bench = KnackTheme.bench
@@ -83,7 +83,7 @@ fun SettingsScreen(
                 modifier = Modifier.heightIn(min = Bench.BarHeight).wrapContentHeight(),
             )
             DevicePanel(settings, onChange)
-            KitsPanel(settings, onChange, onImportKit)
+            KitsPanel(settings, onChange, onTeacherKits)
             BenchPanel(Modifier.fillMaxWidth()) {
                 Text(stringResource(Res.string.settings_offline), style = KnackTheme.type.help, color = bench.help)
             }
@@ -133,12 +133,12 @@ private fun DevicePanel(
     }
 }
 
-/** Importing a kit, showing the buddy and the grade scale of results. */
+/** Where the teacher's kits come from, showing the buddy and the grade scale of results. */
 @Composable
 private fun KitsPanel(
     settings: AppSettings,
     onChange: (AppSettings) -> Unit,
-    onImportKit: () -> Unit,
+    onTeacherKits: () -> Unit,
 ) {
     val bench = KnackTheme.bench
     BenchPanel(Modifier.fillMaxWidth()) {
@@ -151,8 +151,8 @@ private fun KitsPanel(
                     Modifier
                         .clickable(
                             role = Role.Button,
-                            onClick = onImportKit,
-                        ).testTag("settings-import"),
+                            onClick = onTeacherKits,
+                        ).testTag("settings-teacher-kits"),
             ) { Text("+", style = KnackTheme.type.bar, color = bench.title) }
             SwitchRow(
                 stringResource(Res.string.settings_character),

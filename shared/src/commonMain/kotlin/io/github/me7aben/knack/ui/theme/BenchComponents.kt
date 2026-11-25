@@ -218,21 +218,25 @@ fun HintButton(
     enabled: Boolean = true,
 ) {
     val bench = KnackTheme.bench
+    // No rectangular ripple: the coin itself goes down onto its lip while pressed, like a real button.
+    val interaction = remember { MutableInteractionSource() }
+    val pressed by interaction.collectIsPressedAsState()
     Column(
         modifier
             .graphicsLayer { alpha = if (enabled) 1f else DISABLED_ALPHA }
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
+            .clickable(interaction, indication = null, enabled = enabled, role = Role.Button, onClick = onClick),
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         Canvas(Modifier.size(width = Bench.HintCoin, height = Bench.HintCoin + HintLip)) {
             val r = size.width / 2
+            val top = if (pressed) HintLip.toPx() else 0f
             drawCircle(bench.brassShadow, r, Offset(r, r + HintLip.toPx()))
-            drawCircle(bench.ink, r, Offset(r, r))
-            drawCircle(bench.brassButton, r - InkWidth.toPx(), Offset(r, r))
+            drawCircle(bench.ink, r, Offset(r, r + top))
+            drawCircle(bench.brassButton, r - InkWidth.toPx(), Offset(r, r + top))
             val groove = r - InkWidth.toPx() * COIN_GROOVE_INSET
-            drawCircle(bench.brassShadow, groove, Offset(r, r), style = Stroke(2.dp.toPx()))
-            drawBulb(Offset(r, r), size.width * BULB_FRACTION, Color.White, bench.ink)
+            drawCircle(bench.brassShadow, groove, Offset(r, r + top), style = Stroke(2.dp.toPx()))
+            drawBulb(Offset(r, r + top), size.width * BULB_FRACTION, Color.White, bench.ink)
         }
         Text(label, style = KnackTheme.type.smallBold, color = bench.title)
     }

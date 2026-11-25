@@ -104,8 +104,8 @@
     <string name="settings_sound">Sound</string>
     <string name="settings_vibration">Vibration</string>
     <string name="settings_reminder">Daily reminder</string>
-    <string name="settings_import">Import a kit</string>
-    <string name="settings_import_hint">A .zip from your teacher</string>
+    <string name="settings_import">Kits from your teacher</string>
+    <string name="settings_import_hint">They arrive when you join their live class</string>
     <string name="settings_character">Character</string>
     <string name="settings_offline">Works offline. No account. Your attempts stay on this device.</string>
     <string name="first_title">Practice real procedures</string>

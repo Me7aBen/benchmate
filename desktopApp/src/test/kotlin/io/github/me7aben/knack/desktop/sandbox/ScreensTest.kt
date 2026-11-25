@@ -69,11 +69,21 @@ class ScreensTest {
     fun appOpensTheJoinCardFromTheCatalog() =
         runDesktopComposeUiTest(width = 420, height = 900) {
             setContent { App() }
+            // One tap: the catalog's join button opens the form ready to fill in.
             onNodeWithTag("catalog-join").performClick()
-            onNodeWithTag("live-toggle").performClick()
             onNodeWithTag("live-status").assertIsDisplayed()
             mainClock.advanceTimeBy(SETTLE_MILLIS)
             save("10-join-live.png")
+        }
+
+    @Test
+    fun teacherKitsInSettingsOpenTheLiveClass() =
+        runDesktopComposeUiTest(width = 420, height = 900) {
+            setContent { App() }
+            onNodeWithTag("nav-Settings").performClick()
+            onNodeWithTag("settings-teacher-kits").performClick()
+            // The teacher's kits arrive with the live class, so the button opens its card on the catalog.
+            onNodeWithTag("live-status").assertIsDisplayed()
         }
 
     @Test
