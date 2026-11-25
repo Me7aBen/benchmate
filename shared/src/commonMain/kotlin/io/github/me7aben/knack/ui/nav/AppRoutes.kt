@@ -68,7 +68,10 @@ fun KitNotices(kits: List<KitState>?) {
     }
 }
 
-/** A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen). */
+/**
+ * A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen).
+ * [onFinished] gets the final state once, before the result replaces the practice.
+ */
 @Composable
 internal fun PracticeRoute(
     screen: Screen.Practice,
@@ -77,6 +80,7 @@ internal fun PracticeRoute(
     onMuteChange: (Boolean) -> Unit,
     backStack: BackStack,
     modifier: Modifier = Modifier,
+    onFinished: (PracticeState) -> Unit = {},
 ) {
     val feedback = rememberFeedback()
     val session =
@@ -92,6 +96,7 @@ internal fun PracticeRoute(
         onMuteChange = onMuteChange,
         onClose = { backStack.pop() },
         onFinished = {
+            onFinished(session.state)
             backStack.replaceTop(
                 Screen.Result(screen.kitId, screen.mode, screen.attempt, session.state),
             )

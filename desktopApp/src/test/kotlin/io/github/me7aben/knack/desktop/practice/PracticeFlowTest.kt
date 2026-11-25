@@ -7,6 +7,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
@@ -148,7 +150,16 @@ class PracticeFlowTest {
             onStep("gather")
             onNodeWithTag("step-close").performClick()
             waitForTag(kit)
+
+            // The finished exam was saved: today counts for the streak and the kit has a best grade.
+            onNodeWithTag("nav-Progress").performClick()
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { streak() != "0" }
+            onAllNodes(hasAnyAncestor(hasTestTag("progress-rj45-t568b")) and hasText("—")).assertCountEquals(0)
+            save("flow-13-progress-after-exam.png")
         }
+
+    private fun ComposeUiTest.streak(): String =
+        onNodeWithTag("progress-streak").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
 
     @Test
     fun practiceShowsTheHintAndStaysOnAWrongStep() =

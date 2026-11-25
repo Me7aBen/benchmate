@@ -14,6 +14,10 @@ import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import io.github.me7aben.knack.App
+import io.github.me7aben.knack.history.Attempt
+import io.github.me7aben.knack.history.AttemptHistory
+import io.github.me7aben.knack.history.LocalStamp
+import io.github.me7aben.knack.results.ResultRecord
 import io.github.me7aben.knack.scoring.Deduction
 import io.github.me7aben.knack.scoring.Score
 import io.github.me7aben.knack.scoring.StepScore
@@ -50,6 +54,7 @@ import io.github.me7aben.knack.ui.system.KitProgress
 import io.github.me7aben.knack.ui.system.ProgressScreen
 import io.github.me7aben.knack.ui.system.SettingsScreen
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import kotlinx.coroutines.flow.flowOf
 import java.io.File
 import javax.imageio.ImageIO
 import kotlin.test.Test
@@ -176,7 +181,7 @@ class FlowScreensTest {
     @Test
     fun appSwitchesTabs() =
         runDesktopComposeUiTest(width = PHONE_WIDTH, height = PHONE_HEIGHT) {
-            setContent { App() }
+            setContent { App(history = NoHistory) }
             onNodeWithTag("nav-Settings").performClick()
             onNodeWithTag("settings-character").performClick()
             onNodeWithTag("nav-Progress").performClick()
@@ -316,4 +321,14 @@ class FlowScreensTest {
         const val PHONE_HEIGHT = 900
         const val SETTLE_MILLIS = 1_500L
     }
+}
+
+/** A device where nothing was practiced yet, whatever the other tests saved. */
+private object NoHistory : AttemptHistory {
+    override val attempts = flowOf(emptyList<Attempt>())
+
+    override suspend fun save(
+        record: ResultRecord,
+        at: LocalStamp,
+    ) = Unit
 }
