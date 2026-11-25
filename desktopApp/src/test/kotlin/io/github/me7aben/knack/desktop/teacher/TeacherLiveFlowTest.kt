@@ -100,6 +100,7 @@ class TeacherLiveFlowTest {
                     TeacherLiveScreen(
                         scale = GradeScale.Twenty,
                         exportFolder = { File(folder, it) },
+                        folder = TeacherKitFolder(File(folder, "kits")),
                         newServer = { server },
                     )
                 }
