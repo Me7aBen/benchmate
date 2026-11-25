@@ -51,6 +51,10 @@ jobs:
           fi
       - uses: actions/setup-java@v4
         if: steps.changes.outputs.gradle == 'true'
+        # The JetBrains distribution lists its releases through the GitHub API and only authenticates
+        # with GITHUB_TOKEN from the environment; without it every run shares the anonymous rate limit.
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
         with:
           distribution: jetbrains
           java-version: 21
