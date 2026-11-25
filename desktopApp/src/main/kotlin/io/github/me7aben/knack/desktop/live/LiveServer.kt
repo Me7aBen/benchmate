@@ -1,10 +1,13 @@
 package io.github.me7aben.knack.desktop.live
 
+import io.github.me7aben.knack.live.ClassProgress
 import io.github.me7aben.knack.live.Envelope
 import io.github.me7aben.knack.live.JoinLink
 import io.github.me7aben.knack.live.LIVE_PATH
 import io.github.me7aben.knack.live.MessageType
 import io.github.me7aben.knack.live.RoomCode
+import io.github.me7aben.knack.live.TEACHER_ID
+import io.github.me7aben.knack.results.ResultRecord
 import io.github.me7aben.knack.ui.live.RoomNote
 import io.ktor.server.application.install
 import io.ktor.server.cio.CIO
@@ -44,15 +47,17 @@ import kotlin.random.Random
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
 
-/** Someone in the room, with the round trip of their last answer to the teacher's ping. */
+/**
+ * Someone in the room, with the round trip of their last answer to the teacher's ping, how far they
+ * are in the current practice and the record of their last finished one.
+ */
 data class Participant(
     val id: String,
     val name: String,
     val roundTripMillis: Long? = null,
+    val progress: ClassProgress? = null,
+    val lastResult: ResultRecord? = null,
 )
-
-/** The id the teacher uses as sender, so pongs to the teacher's ping come back to the server. */
-const val TEACHER_ID = "teacher"
 
 private const val MAX_NAME = 40
 private const val MAX_LOG = 100
@@ -65,7 +70,8 @@ private const val STOP_TIMEOUT_MILLIS = 1_000L
 /**
  * The teacher's live-class server: an embedded Ktor server on the local network with one room,
  * joined with [room]'s 4-digit code over a WebSocket at [LIVE_PATH]. It relays every message to the
- * whole room or to its [Envelope.to] and knows nothing about procedures yet.
+ * whole room or to its [Envelope.to], and keeps the ones sent to the teacher ([TEACHER_ID]): pongs,
+ * progress and finished attempts, which [liveClass] keeps.
  */
 class LiveServer(
     val room: RoomCode = RoomCode.random(),
@@ -88,6 +94,9 @@ class LiveServer(
 
     val participants: StateFlow<List<Participant>> = mutableParticipants.asStateFlow()
     val log: StateFlow<List<RoomNote>> = mutableLog.asStateFlow()
+
+    /** The class in this room: start a procedure, follow the benches, collect the results. */
+    val liveClass = LiveClass(broadcast = { broadcast(it) }, changed = { publish() }, note = { note(it) })
 
     /** The port actually in use, once started. */
     var port: Int = 0
@@ -165,6 +174,7 @@ class LiveServer(
                 },
             ),
         )
+        liveClass.welcome()?.let { send(connection, it) }
         broadcast(
             Envelope(
                 MessageType.JOINED,
@@ -187,6 +197,7 @@ class LiveServer(
         } finally {
             connections.remove(connection.id)
             roundTrips.remove(connection.id)
+            liveClass.forget(connection.id)
             publish()
             note(RoomNote.Left(name))
             broadcast(Envelope(MessageType.LEFT, buildJsonObject { put("clientId", connection.id) }))
@@ -198,7 +209,13 @@ class LiveServer(
         sender: Connection,
     ) {
         if (envelope.to == TEACHER_ID) {
-            if (envelope.type == MessageType.PONG) recordPong(sender, envelope)
+            if (envelope.type ==
+                MessageType.PONG
+            ) {
+                recordPong(sender, envelope)
+            } else {
+                liveClass.keep(sender.id, sender.name, envelope)
+            }
             return
         }
         val receiver = envelope.to?.let { connections[it] }
@@ -238,7 +255,10 @@ class LiveServer(
                         .drop(
                             1,
                         ).toIntOrNull()
-                }.map { Participant(it.id, it.name, roundTrips[it.id]) }
+                }.map {
+                    val (progress, lastResult) = liveClass.bench(it.id)
+                    Participant(it.id, it.name, roundTrips[it.id], progress, lastResult)
+                }
     }
 
     private fun note(line: RoomNote) = mutableLog.update { (it + line).takeLast(MAX_LOG) }

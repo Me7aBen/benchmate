@@ -236,4 +236,23 @@
     <string name="trace_stop_resistor">Resistencia</string>
     <string name="trace_stop_led">LED</string>
     <string name="trace_stop_minus">Vuelta al −</string>
+    <string name="room_started">Empezó la práctica: %1$s</string>
+    <string name="room_started_exam">Empezó el examen: %1$s</string>
+    <string name="room_finished">%1$s terminó · %2$s</string>
+    <string name="room_finished_critical">%1$s terminó con un error crítico</string>
+    <string name="bench_working">%1$d/%2$d pasos · errores: %3$d</string>
+    <string name="bench_finished">Terminó · %1$s</string>
+    <string name="bench_critical">Error crítico</string>
+    <string name="class_end">Cerrar la clase</string>
+    <string name="class_now">En práctica: %1$s</string>
+    <string name="class_now_exam">En examen: %1$s</string>
+    <string name="class_results">%1$d terminaron</string>
+    <string name="class_start_practice">Iniciar práctica</string>
+    <string name="class_start_exam">Iniciar examen</string>
+    <string name="class_errors_at">%1$d · paso %2$d</string>
+    <string name="class_mistake_title">Paso %1$d · %2$s</string>
+    <string name="class_mistake_detail">%1$d de %2$d estudiantes se equivocaron aquí.</string>
+    <string name="class_room">sala %1$s</string>
+    <string name="class_exported">Guardado en %1$s</string>
+    <string name="class_export_failed">No se pudieron guardar los archivos: %1$s</string>
 </resources>

@@ -5,7 +5,11 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
@@ -28,6 +32,7 @@ import io.github.me7aben.knack.ui.result.CriticalNote
 import io.github.me7aben.knack.ui.result.ResultScreen
 import io.github.me7aben.knack.ui.theme.BenchPanel
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.TimeSource
 
@@ -70,7 +75,8 @@ fun KitNotices(kits: List<KitState>?) {
 
 /**
  * A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen).
- * [onFinished] gets the final state once, before the result replaces the practice.
+ * [onFinished] gets the final state once, before the result replaces the practice; [onProgress] gets
+ * the state at the start and whenever a step ends or an answer is wrong.
  */
 @Composable
 internal fun PracticeRoute(
@@ -81,6 +87,7 @@ internal fun PracticeRoute(
     backStack: BackStack,
     modifier: Modifier = Modifier,
     onFinished: (PracticeState) -> Unit = {},
+    onProgress: (PracticeState) -> Unit = {},
 ) {
     val feedback = rememberFeedback()
     val session =
@@ -88,6 +95,12 @@ internal fun PracticeRoute(
             val origin = TimeSource.Monotonic.markNow()
             PracticeSession(ready.procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
         }
+    val currentOnProgress by rememberUpdatedState(onProgress)
+    LaunchedEffect(session) {
+        snapshotFlow { session.state }
+            .distinctUntilChangedBy { it.results.size to it.currentErrors }
+            .collect { currentOnProgress(it) }
+    }
     PracticeScreen(
         session = session,
         kit = ready.kit,
