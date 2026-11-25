@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,11 +16,16 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.engine.Mode
+import io.github.me7aben.knack.history.AttemptHistory
+import io.github.me7aben.knack.history.ProgressSummary
+import io.github.me7aben.knack.history.localNow
+import io.github.me7aben.knack.history.rememberAttemptHistory
 import io.github.me7aben.knack.live.LiveClient
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.nav_practice
 import io.github.me7aben.knack.resources.nav_progress
 import io.github.me7aben.knack.resources.nav_settings
+import io.github.me7aben.knack.results.ResultRecord
 import io.github.me7aben.knack.ui.catalog.CatalogScreen
 import io.github.me7aben.knack.ui.feedback.ProvideFeedback
 import io.github.me7aben.knack.ui.feedback.SoundToggle
@@ -34,22 +40,30 @@ import io.github.me7aben.knack.ui.nav.ResultRoute
 import io.github.me7aben.knack.ui.nav.Screen
 import io.github.me7aben.knack.ui.nav.card
 import io.github.me7aben.knack.ui.system.AppSettings
+import io.github.me7aben.knack.ui.system.KitProgress
 import io.github.me7aben.knack.ui.system.ProgressScreen
 import io.github.me7aben.knack.ui.system.SettingsScreen
 import io.github.me7aben.knack.ui.theme.BenchNavBar
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NavItem
+import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Tab { Practice, Progress, Settings }
 
-private const val DAYS_IN_WEEK = 7
+/** On this device the learner has no name: the history is theirs alone. */
+private const val LOCAL_LEARNER = ""
 
-/** Root composable shared by every platform: the bundled kits, the back stack and the screens. */
+/**
+ * Root composable shared by every platform: the bundled kits, the back stack and the screens.
+ * [history] is where finished attempts go; the device's own database unless a test passes another.
+ */
 @Composable
-fun App() {
+fun App(history: AttemptHistory = rememberAttemptHistory()) {
     val (soundMuted, setSoundMuted) = rememberSoundMuted()
     val backStack = remember { BackStack() }
+    // Lives as long as the app, so a save outlives the practice screen that asked for it.
+    val appScope = rememberCoroutineScope()
     // Kept for this run only; nothing in the app stores settings yet.
     var settings by remember { mutableStateOf(AppSettings()) }
     var kits by remember { mutableStateOf<List<KitState>?>(null) }
@@ -58,13 +72,16 @@ fun App() {
         ProvideFeedback(muted = soundMuted, vibrate = settings.vibration) {
             val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
             when (val screen = backStack.current) {
-                Screen.Home -> Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack)
+                Screen.Home -> Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack, history)
                 is Screen.Practice -> {
                     val kit = ready.firstOrNull { it.kit.id == screen.kitId }
                     if (kit == null) {
                         LaunchedEffect(screen) { backStack.reset() }
                     } else {
-                        PracticeRoute(screen, kit, soundMuted, setSoundMuted, backStack)
+                        PracticeRoute(screen, kit, soundMuted, setSoundMuted, backStack) { state ->
+                            val record = ResultRecord.from(state, LOCAL_LEARNER, settings.gradeScale)
+                            appScope.launch { history.save(record, localNow()) }
+                        }
                     }
                 }
                 is Screen.Result -> ResultRoute(screen, settings.gradeScale, backStack)
@@ -82,6 +99,7 @@ private fun Home(
     soundMuted: Boolean,
     setSoundMuted: (Boolean) -> Unit,
     backStack: BackStack,
+    history: AttemptHistory,
 ) {
     val scope = rememberCoroutineScope()
     val liveClient = remember(scope) { LiveClient(scope) }
@@ -110,15 +128,23 @@ private fun Home(
                         },
                     notice = { KitNotices(kits) },
                 )
-            Tab.Progress ->
+            Tab.Progress -> {
+                val attempts by history.attempts.collectAsState(initial = emptyList())
+                val summary = remember(attempts) { ProgressSummary.of(attempts, localNow()) }
+                val cards = ready.map { it.card() }
                 ProgressScreen(
-                    streakDays = 0,
-                    bestStreak = 0,
-                    week = List(DAYS_IN_WEEK) { false },
-                    kits = emptyList(),
+                    streakDays = summary.streakDays,
+                    bestStreak = summary.bestStreak,
+                    week = summary.week,
+                    kits =
+                        ready.zip(cards) { kit, card ->
+                            KitProgress(card.id, card.title, summary.bestExamPercent[kit.procedure.id])
+                        },
                     modifier = screen,
+                    scale = settings.gradeScale,
                     showBuddy = settings.showCharacter,
                 )
+            }
             Tab.Settings -> SettingsTab(settings, onSettingsChange, soundMuted, setSoundMuted, screen)
         }
         BenchNavBar(
