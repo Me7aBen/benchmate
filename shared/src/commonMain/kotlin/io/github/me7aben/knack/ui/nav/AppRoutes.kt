@@ -25,6 +25,7 @@ import io.github.me7aben.knack.scoring.Scoring
 import io.github.me7aben.knack.ui.catalog.KitCard
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.kit.isFromTeacher
 import io.github.me7aben.knack.ui.practice.PracticeScreen
 import io.github.me7aben.knack.ui.practice.PracticeSession
 import io.github.me7aben.knack.ui.practice.contentLanguage
@@ -46,6 +47,7 @@ internal fun KitState.Ready.card(): KitCard {
         steps = procedure.steps.size,
         criticalSteps = procedure.steps.count { it.critical },
         art = kit.art,
+        fromTeacher = isFromTeacher,
     )
 }
 

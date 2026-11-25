@@ -39,6 +39,7 @@ import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.catalog_critical
 import io.github.me7aben.knack.resources.catalog_empty
 import io.github.me7aben.knack.resources.catalog_exam
+import io.github.me7aben.knack.resources.catalog_from_teacher
 import io.github.me7aben.knack.resources.catalog_join
 import io.github.me7aben.knack.resources.catalog_kits
 import io.github.me7aben.knack.resources.catalog_offline
@@ -52,6 +53,7 @@ import io.github.me7aben.knack.ui.buddy.BuddyState
 import io.github.me7aben.knack.ui.buddy.BuddyThought
 import io.github.me7aben.knack.ui.buddy.Mood
 import io.github.me7aben.knack.ui.theme.Bench
+import io.github.me7aben.knack.ui.theme.BenchChip
 import io.github.me7aben.knack.ui.theme.BrassButton
 import io.github.me7aben.knack.ui.theme.CuttingMat
 import io.github.me7aben.knack.ui.theme.KnackTheme
@@ -81,6 +83,8 @@ data class KitCard(
     val steps: Int,
     val criticalSteps: Int = 0,
     val art: KitArt = KitArt.Toolbox,
+    /** True for a kit downloaded from a teacher's class, not shipped with the app. */
+    val fromTeacher: Boolean = false,
 )
 
 private val CardMinWidth = 150.dp
@@ -232,11 +236,21 @@ private fun KitCardView(
     val bench = KnackTheme.bench
     PaperCard(Modifier.fillMaxWidth().testTag("kit-${kit.id}"), shape = MaterialTheme.shapes.large) {
         Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(KitArtHeight)) {
-                when (kit.art) {
-                    KitArt.Connector -> drawConnectorArt(bench)
-                    KitArt.Breadboard -> drawBreadboardArt(bench)
-                    KitArt.Toolbox -> drawToolboxArt(bench)
+            Box {
+                Canvas(Modifier.fillMaxWidth().height(KitArtHeight)) {
+                    when (kit.art) {
+                        KitArt.Connector -> drawConnectorArt(bench)
+                        KitArt.Breadboard -> drawBreadboardArt(bench)
+                        KitArt.Toolbox -> drawToolboxArt(bench)
+                    }
+                }
+                if (kit.fromTeacher) {
+                    BenchChip(
+                        stringResource(Res.string.catalog_from_teacher),
+                        Modifier.align(Alignment.TopEnd).testTag("kit-from-teacher"),
+                        color = bench.brassButton,
+                        filled = true,
+                    )
                 }
             }
             Text(

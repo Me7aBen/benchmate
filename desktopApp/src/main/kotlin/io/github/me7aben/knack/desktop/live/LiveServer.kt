@@ -7,6 +7,7 @@ import io.github.me7aben.knack.live.LIVE_PATH
 import io.github.me7aben.knack.live.MessageType
 import io.github.me7aben.knack.live.RoomCode
 import io.github.me7aben.knack.live.TEACHER_ID
+import io.github.me7aben.knack.live.TeacherKit
 import io.github.me7aben.knack.results.ResultRecord
 import io.github.me7aben.knack.ui.live.RoomNote
 import io.ktor.server.application.install
@@ -71,11 +72,13 @@ private const val STOP_TIMEOUT_MILLIS = 1_000L
  * The teacher's live-class server: an embedded Ktor server on the local network with one room,
  * joined with [room]'s 4-digit code over a WebSocket at [LIVE_PATH]. It relays every message to the
  * whole room or to its [Envelope.to], and keeps the ones sent to the teacher ([TEACHER_ID]): pongs,
- * progress and finished attempts, which [liveClass] keeps.
+ * progress and finished attempts, which [liveClass] keeps. Phones download the teacher's kits from
+ * [catalog] over plain HTTP on the same port (see [catalogRoutes]).
  */
 class LiveServer(
     val room: RoomCode = RoomCode.random(),
     private val requestedPort: Int = JoinLink.DEFAULT_PORT,
+    private val catalog: () -> List<TeacherKit> = { emptyList() },
 ) {
     private class Connection(
         val id: String,
@@ -110,7 +113,10 @@ class LiveServer(
                     pingPeriodMillis = PING_PERIOD_MILLIS
                     timeoutMillis = TIMEOUT_MILLIS
                 }
-                routing { webSocket(LIVE_PATH) { serve(this) } }
+                routing {
+                    webSocket(LIVE_PATH) { serve(this) }
+                    catalogRoutes(room, catalog)
+                }
             }
         engine.start(wait = false)
         port =

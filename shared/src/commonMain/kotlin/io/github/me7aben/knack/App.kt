@@ -19,14 +19,19 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.engine.Mode
 import io.github.me7aben.knack.history.AttemptHistory
+import io.github.me7aben.knack.history.KitShelf
 import io.github.me7aben.knack.history.ProgressSummary
 import io.github.me7aben.knack.history.StreakNote
 import io.github.me7aben.knack.history.localNow
 import io.github.me7aben.knack.history.rememberAttemptHistory
+import io.github.me7aben.knack.history.rememberKitShelf
 import io.github.me7aben.knack.live.ClassProgress
 import io.github.me7aben.knack.live.ClassResult
 import io.github.me7aben.knack.live.ClassStart
 import io.github.me7aben.knack.live.LiveClient
+import io.github.me7aben.knack.live.LiveStatus
+import io.github.me7aben.knack.live.TeacherCatalog
+import io.github.me7aben.knack.live.TeacherKitSync
 import io.github.me7aben.knack.live.classStart
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.buddy_streak_done
@@ -45,6 +50,8 @@ import io.github.me7aben.knack.ui.feedback.SoundToggle
 import io.github.me7aben.knack.ui.feedback.rememberSoundMuted
 import io.github.me7aben.knack.ui.kit.BundledKits
 import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.kit.isFromTeacher
+import io.github.me7aben.knack.ui.kit.toKitState
 import io.github.me7aben.knack.ui.live.JoinLiveCard
 import io.github.me7aben.knack.ui.nav.BackStack
 import io.github.me7aben.knack.ui.nav.KitNotices
@@ -70,23 +77,27 @@ private const val LOCAL_LEARNER = ""
 
 /**
  * Root composable shared by every platform: the bundled kits, the back stack and the screens.
- * [history] is where finished attempts go; the device's own database unless a test passes another.
+ * [history] is where finished attempts go and [shelf] where kits from a teacher are kept; the
+ * device's own database unless a test passes others.
  */
 @Composable
-fun App(history: AttemptHistory = rememberAttemptHistory()) {
+fun App(
+    history: AttemptHistory = rememberAttemptHistory(),
+    shelf: KitShelf = rememberKitShelf(),
+) {
     val (soundMuted, setSoundMuted) = rememberSoundMuted()
     val backStack = remember { BackStack() }
     // Lives as long as the app, so a save outlives the practice screen that asked for it.
     val appScope = rememberCoroutineScope()
     // Kept for this run only; nothing in the app stores settings yet.
     var settings by remember { mutableStateOf(AppSettings()) }
-    var kits by remember { mutableStateOf<List<KitState>?>(null) }
-    LaunchedEffect(Unit) { kits = BundledKits.all.map { BundledKits.load(it) } }
+    val kits = rememberKits(shelf)
     val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
     // The live class outlives the screens: joining in the catalog stays joined during a practice.
     val liveClient = remember(appScope) { LiveClient(appScope) }
     DisposableEffect(liveClient) { onDispose { liveClient.leave() } }
-    FollowTheTeacher(liveClient, ready, backStack)
+    val sync = remember(shelf) { TeacherKitSync(TeacherCatalog(), shelf) { localNow().epochMillis } }
+    FollowTheTeacher(liveClient, ready, backStack, sync)
     val streakSeen = remember { mutableStateOf<Pair<StreakNote, Int>?>(null) }
     KnackTheme {
         ProvideFeedback(muted = soundMuted, vibrate = settings.vibration) {
@@ -211,25 +222,70 @@ private fun Home(
 }
 
 /**
- * Opens the kit the teacher starts in the live class. Each start is followed once: a phone that
- * reconnects gets the same start again and keeps its practice.
+ * Every kit on this device, or null while the bundled ones load: the bundled kits first, then the
+ * ones from teachers in [shelf]. A bundled id always wins.
+ */
+@Composable
+private fun rememberKits(shelf: KitShelf): List<KitState>? {
+    var bundled by remember { mutableStateOf<List<KitState>?>(null) }
+    LaunchedEffect(Unit) { bundled = BundledKits.all.map { BundledKits.load(it) } }
+    val saved by shelf.kits.collectAsState(initial = emptyList())
+    return remember(bundled, saved) {
+        bundled?.let { own ->
+            own +
+                saved.filter { s -> own.none { it.kit.id == s.procedureId } }.map { it.toKitState() }
+        }
+    }
+}
+
+/**
+ * Opens the kit the teacher starts in the live class, downloading it first if this device does not
+ * have it, and brings the teacher's kits when joining a room. Each start is followed once: a phone
+ * that reconnects gets the same start again and keeps its practice.
  */
 @Composable
 private fun FollowTheTeacher(
     liveClient: LiveClient,
     ready: List<KitState.Ready>,
     backStack: BackStack,
+    sync: TeacherKitSync,
 ) {
     val currentReady by rememberUpdatedState(ready)
     var followed by remember { mutableStateOf<ClassStart?>(null) }
+    // A start for a kit this device does not have waits here until the download shows up in [ready].
+    var pending by remember { mutableStateOf<ClassStart?>(null) }
     LaunchedEffect(liveClient) {
         liveClient.messages.collect { message ->
             val start = message.envelope.classStart()
-            val kit = start?.let { s -> currentReady.firstOrNull { it.procedure.id == s.procedureId } }
-            if (start != null && kit != null && start != followed) {
-                followed = start
-                backStack.reset()
-                backStack.push(Screen.Practice(kit.kit.id, start.mode, attempt = start.round))
+            val link = liveClient.link
+            if (start != null && start != followed) {
+                pending = start
+                if (currentReady.none { it.procedure.id == start.procedureId } && link != null) {
+                    sync.sync(
+                        link,
+                        bundledIds = currentReady.filterNot { it.isFromTeacher }.map { it.procedure.id }.toSet(),
+                    )
+                }
+            }
+        }
+    }
+    LaunchedEffect(pending, ready) {
+        val start = pending ?: return@LaunchedEffect
+        val kit = ready.firstOrNull { it.procedure.id == start.procedureId } ?: return@LaunchedEffect
+        followed = start
+        pending = null
+        backStack.reset()
+        backStack.push(Screen.Practice(kit.kit.id, start.mode, attempt = start.round))
+    }
+    // Joining a room brings the teacher's kits, so they stay on the device after the class.
+    LaunchedEffect(liveClient) {
+        liveClient.status.collect { status ->
+            val link = liveClient.link
+            if (status is LiveStatus.Connected && link != null) {
+                sync.sync(
+                    link,
+                    bundledIds = currentReady.filterNot { it.isFromTeacher }.map { it.procedure.id }.toSet(),
+                )
             }
         }
     }
