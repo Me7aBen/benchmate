@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -19,6 +20,7 @@ import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.engine.Mode
 import io.github.me7aben.knack.history.AttemptHistory
 import io.github.me7aben.knack.history.ProgressSummary
+import io.github.me7aben.knack.history.StreakNote
 import io.github.me7aben.knack.history.localNow
 import io.github.me7aben.knack.history.rememberAttemptHistory
 import io.github.me7aben.knack.live.ClassProgress
@@ -27,10 +29,16 @@ import io.github.me7aben.knack.live.ClassStart
 import io.github.me7aben.knack.live.LiveClient
 import io.github.me7aben.knack.live.classStart
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.buddy_streak_done
+import io.github.me7aben.knack.resources.buddy_streak_keep
+import io.github.me7aben.knack.resources.buddy_streak_restart
+import io.github.me7aben.knack.resources.buddy_streak_start
 import io.github.me7aben.knack.resources.nav_practice
 import io.github.me7aben.knack.resources.nav_progress
 import io.github.me7aben.knack.resources.nav_settings
 import io.github.me7aben.knack.results.ResultRecord
+import io.github.me7aben.knack.ui.buddy.BuddyState
+import io.github.me7aben.knack.ui.buddy.Mood
 import io.github.me7aben.knack.ui.catalog.CatalogScreen
 import io.github.me7aben.knack.ui.feedback.ProvideFeedback
 import io.github.me7aben.knack.ui.feedback.SoundToggle
@@ -52,6 +60,7 @@ import io.github.me7aben.knack.ui.theme.BenchNavBar
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NavItem
 import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 private enum class Tab { Practice, Progress, Settings }
@@ -78,11 +87,22 @@ fun App(history: AttemptHistory = rememberAttemptHistory()) {
     val liveClient = remember(appScope) { LiveClient(appScope) }
     DisposableEffect(liveClient) { onDispose { liveClient.leave() } }
     FollowTheTeacher(liveClient, ready, backStack)
+    val streakSeen = remember { mutableStateOf<Pair<StreakNote, Int>?>(null) }
     KnackTheme {
         ProvideFeedback(muted = soundMuted, vibrate = settings.vibration) {
             when (val screen = backStack.current) {
                 Screen.Home ->
-                    Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack, history, liveClient)
+                    Home(
+                        kits,
+                        settings,
+                        { settings = it },
+                        soundMuted,
+                        setSoundMuted,
+                        backStack,
+                        history,
+                        liveClient,
+                        streakSeen,
+                    )
                 is Screen.Practice -> {
                     val kit = ready.firstOrNull { it.kit.id == screen.kitId }
                     if (kit == null) {
@@ -125,10 +145,15 @@ private fun Home(
     backStack: BackStack,
     history: AttemptHistory,
     liveClient: LiveClient,
+    streakSeen: MutableState<Pair<StreakNote, Int>?>,
 ) {
     var tab by rememberSaveable { mutableStateOf(Tab.Practice) }
     var showLive by remember { mutableStateOf(false) }
     val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
+    // Null until the database answers, so the buddy never comments on an empty history by mistake.
+    val attempts by history.attempts.collectAsState(initial = null)
+    val summary = remember(attempts) { attempts?.let { ProgressSummary.of(it, localNow()) } }
+    val streak = summary?.let { StreakNote.of(it, localNow()) to it.streakDays }
     Column(Modifier.fillMaxSize()) {
         val screen = Modifier.weight(1f)
         when (tab) {
@@ -149,10 +174,14 @@ private fun Home(
                             null
                         },
                     notice = { KitNotices(kits) },
+                    streakDays = summary?.streakDays?.takeIf { it > 0 },
+                    buddy = BuddyState(streak?.first?.mood() ?: Mood.Happy),
+                    // Once per change: the same streak is not repeated each time the catalog comes back.
+                    thought = streak?.takeIf { it != streakSeen.value }?.let { (note, days) -> note.text(days) },
+                    onThoughtDismiss = { streakSeen.value = streak },
                 )
             Tab.Progress -> {
-                val attempts by history.attempts.collectAsState(initial = emptyList())
-                val summary = remember(attempts) { ProgressSummary.of(attempts, localNow()) }
+                val summary = summary ?: ProgressSummary.Empty
                 val cards = ready.map { it.card() }
                 ProgressScreen(
                     streakDays = summary.streakDays,
@@ -205,6 +234,23 @@ private fun FollowTheTeacher(
         }
     }
 }
+
+private fun StreakNote.mood(): Mood =
+    when (this) {
+        StreakNote.Start -> Mood.Happy
+        StreakNote.Restart -> Mood.Calm
+        StreakNote.KeepItAlive -> Mood.Hinting
+        StreakNote.DoneToday -> Mood.Celebrating
+    }
+
+@Composable
+private fun StreakNote.text(days: Int): String =
+    when (this) {
+        StreakNote.Start -> stringResource(Res.string.buddy_streak_start)
+        StreakNote.Restart -> stringResource(Res.string.buddy_streak_restart)
+        StreakNote.KeepItAlive -> pluralStringResource(Res.plurals.buddy_streak_keep, days, days)
+        StreakNote.DoneToday -> pluralStringResource(Res.plurals.buddy_streak_done, days, days)
+    }
 
 /** Settings, with Sound bound to the persisted mute; the rest lives in memory for now. */
 @Composable
