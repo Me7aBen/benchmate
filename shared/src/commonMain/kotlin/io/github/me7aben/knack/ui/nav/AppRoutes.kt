@@ -13,6 +13,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.engine.Mode
 import io.github.me7aben.knack.engine.PracticeState
 import io.github.me7aben.knack.model.Procedure
 import io.github.me7aben.knack.resources.Res
@@ -95,7 +96,14 @@ internal fun PracticeRoute(
     val session =
         remember(screen) {
             val origin = TimeSource.Monotonic.markNow()
-            PracticeSession(ready.procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
+            // A drill is the same kit cut down to one step, so the engine and scoring stay untouched.
+            val procedure =
+                screen.onlyStep
+                    ?.let { id ->
+                        ready.procedure.copy(steps = ready.procedure.steps.filter { it.id == id })
+                    }?.takeIf { it.steps.isNotEmpty() }
+                    ?: ready.procedure
+            PracticeSession(procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
         }
     val currentOnProgress by rememberUpdatedState(onProgress)
     LaunchedEffect(session) {
@@ -134,8 +142,13 @@ internal fun ResultRoute(
         procedureTitle = procedure.title.forLanguage(language),
         score = Scoring.score(screen.state),
         stepTitles = procedure.steps.map { it.instruction.forLanguage(language) },
+        // After a critical error the button offers that step alone, in practice mode, with hints.
         onPracticeAgain = {
-            backStack.replaceTop(Screen.Practice(screen.kitId, screen.mode, screen.attempt + 1))
+            val again =
+                criticalStepId(screen.state)
+                    ?.let { Screen.Practice(screen.kitId, Mode.Practice, screen.attempt + 1, onlyStep = it) }
+                    ?: Screen.Practice(screen.kitId, screen.mode, screen.attempt + 1)
+            backStack.replaceTop(again)
         },
         onBack = backStack::reset,
         modifier = modifier.testTag("result"),
@@ -143,6 +156,9 @@ internal fun ResultRoute(
         criticalNote = criticalNote(screen.state, procedure, language),
     )
 }
+
+/** The step whose critical error ended [state], or null. */
+private fun criticalStepId(state: PracticeState): String? = state.results.firstOrNull { it.criticalError }?.stepId
 
 /** What the first critical mistake was, in the package's words when the step has a hint. */
 @Composable

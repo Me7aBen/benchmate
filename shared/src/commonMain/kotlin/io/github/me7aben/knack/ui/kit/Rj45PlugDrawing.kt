@@ -4,6 +4,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -87,6 +88,14 @@ private const val RIM_HEIGHT = 14f
 private const val RIM_RAISE = 6f
 private const val PRINT_TEXT = 9f
 private const val PRINT_BELOW = 22f
+private const val SHADE_SHIFT = 0.28f
+private const val GOLD_LIGHT_STOP = 0.45f
+private const val CONTACT_TEETH = 3
+private const val SHADE_WIDTH = 0.3f
+private const val SHADE_ALPHA = 0.28f
+private const val SHINE_SHIFT = 0.22f
+private const val WIRE_SHINE_WIDTH = 0.18f
+private const val SHINE_ALPHA = 0.45f
 
 /** A wire from the jacket to [tip]: ink outline, its color (striped wires get dashes) and, loose, its copper tip. */
 internal fun DrawScope.drawWire(
@@ -123,6 +132,21 @@ internal fun DrawScope.drawWire(
     swatch?.stripe?.let {
         val dashes = PathEffect.dashPathEffect(floatArrayOf(STRIPE, STRIPE))
         drawPath(path, it, style = Stroke(width, cap = StrokeCap.Butt, pathEffect = dashes))
+    }
+    // Round insulation: a shade along one side and a highlight along the other.
+    translate(width * SHADE_SHIFT, 0f) {
+        drawPath(
+            path,
+            SceneInk.Ink.copy(alpha = SHADE_ALPHA),
+            style = Stroke(width * SHADE_WIDTH, cap = StrokeCap.Butt),
+        )
+    }
+    translate(-width * SHINE_SHIFT, 0f) {
+        drawPath(
+            path,
+            Color.White.copy(alpha = SHINE_ALPHA),
+            style = Stroke(width * WIRE_SHINE_WIDTH, cap = StrokeCap.Butt),
+        )
     }
     if (!seated) {
         val r = if (lifted) TIP_LIFTED else TIP
@@ -195,7 +219,20 @@ private fun DrawScope.drawSlot(
 ) {
     val x = G.slotX(index)
     val contact = Rect(x - CONTACT_HALF, G.SLOT_TOP - CONTACT_ABOVE, x + CONTACT_HALF, G.SLOT_TOP + CONTACT_BELOW)
-    drawRoundRect(SceneInk.Contact, contact.topLeft, contact.size, CornerRadius(CONTACT_CORNER))
+    // A gold blade: metal shading across it and the teeth that will bite into the wire.
+    val gold =
+        Brush.horizontalGradient(
+            0f to SceneInk.BrassDeep,
+            GOLD_LIGHT_STOP to SceneInk.Contact,
+            1f to SceneInk.BrassDeep,
+            startX = contact.left,
+            endX = contact.right,
+        )
+    drawRoundRect(gold, contact.topLeft, contact.size, CornerRadius(CONTACT_CORNER))
+    for (t in 1..CONTACT_TEETH) {
+        val toothX = contact.left + contact.width * t / (CONTACT_TEETH + 1)
+        drawLine(SceneInk.BrassDeep, Offset(toothX, contact.top), Offset(toothX, contact.bottom), THIN_INK)
+    }
     drawRoundRect(SceneInk.Ink, contact.topLeft, contact.size, CornerRadius(CONTACT_CORNER), style = Stroke(THIN_INK))
     val channel = Rect(x - G.SLOT_HALF_WIDTH, G.SLOT_TOP + CHANNEL_GAP, x + G.SLOT_HALF_WIDTH, G.SLOT_BOTTOM)
     val corner = CornerRadius(CHANNEL_CORNER)

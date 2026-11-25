@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -26,11 +27,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
@@ -67,6 +71,7 @@ private val MaxWidth = 280.dp
 private val MaxHeight = 150.dp
 private val CloseSize = 32.dp
 private val CrossInset = 11.dp
+private const val FADE = 28
 
 /** How long the buddy's message stays: 250 ms per word, between 4 and 12 seconds. */
 fun speechMillis(text: String): Long {
@@ -162,15 +167,41 @@ private fun SpeechBubble(
             }.semantics { liveRegion = LiveRegionMode.Polite }
             .testTag("buddy-speech"),
     ) {
+        val scroll = rememberScrollState()
+        val paper = bench.paper
+        // The text scrolls inside the body of the bubble only: never over the tail or past the border.
+        // When more is above or below, that edge fades into the paper so it reads as "keep scrolling".
         Text(
             text,
             style = KnackTheme.type.help,
             color = bench.onPaper,
             modifier =
                 Modifier
+                    .padding(top = BenchSizes.Ink, bottom = Tail)
                     .heightIn(max = MaxHeight)
-                    .verticalScroll(rememberScrollState())
-                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp + Tail, end = CloseSize)
+                    .clip(RoundedCornerShape(Corner))
+                    .drawWithContent {
+                        drawContent()
+                        if (scroll.canScrollBackward) {
+                            val fade = FADE.dp.toPx()
+                            drawRect(
+                                Brush.verticalGradient(listOf(paper, paper.copy(alpha = 0f)), startY = 0f, endY = fade),
+                                size = Size(size.width, fade),
+                            )
+                        }
+                        if (scroll.canScrollForward) {
+                            val fade = FADE.dp.toPx()
+                            drawRect(
+                                Brush.verticalGradient(
+                                    listOf(paper.copy(alpha = 0f), paper),
+                                    startY = size.height - fade,
+                                    endY = size.height,
+                                ),
+                                topLeft = Offset(0f, size.height - fade),
+                            )
+                        }
+                    }.verticalScroll(scroll)
+                    .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = CloseSize)
                     .testTag("buddy-speech-text"),
         )
         CloseCross(Modifier.align(Alignment.TopEnd)) { state.hide() }

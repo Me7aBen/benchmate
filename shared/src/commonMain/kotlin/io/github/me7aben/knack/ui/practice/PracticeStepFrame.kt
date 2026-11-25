@@ -5,7 +5,6 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +59,7 @@ import io.github.me7aben.knack.ui.buddy.BenchBuddy
 import io.github.me7aben.knack.ui.buddy.BuddySpeech
 import io.github.me7aben.knack.ui.buddy.BuddyState
 import io.github.me7aben.knack.ui.buddy.BuddyThought
+import io.github.me7aben.knack.ui.buddy.SayAgainBadge
 import io.github.me7aben.knack.ui.buddy.SpeechState
 import io.github.me7aben.knack.ui.buddy.bellyFor
 import io.github.me7aben.knack.ui.buddy.rememberSpeechState
@@ -74,6 +74,7 @@ import io.github.me7aben.knack.ui.theme.RoundBenchButton
 import io.github.me7aben.knack.ui.theme.StepBeads
 import io.github.me7aben.knack.ui.theme.drawCross
 import io.github.me7aben.knack.ui.theme.drawSpeaker
+import io.github.me7aben.knack.ui.theme.squashClickable
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
@@ -152,6 +153,7 @@ data class StepActions(
  * after an answer): the step stays visible behind it but takes no touches. Stateless otherwise:
  * the caller drives everything from the engine's events.
  */
+
 @Composable
 fun PracticeStepFrame(
     header: StepHeader,
@@ -359,7 +361,7 @@ private fun BoxScope.StepCorners(
             .safeContentPadding()
             .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom)
             .size(Bench.BuddySize)
-            .clickable(enabled = speech != null, onClickLabel = stringResource(Res.string.buddy_say_again)) { replay++ }
+            .squashClickable(speech != null, stringResource(Res.string.buddy_say_again)) { replay++ }
             .testTag("step-buddy"),
         belly = belly,
         gaze = gaze,
@@ -372,6 +374,10 @@ private fun BoxScope.StepCorners(
             ).safeContentPadding()
             .padding(start = SpeechStart, end = SpeechEnd, bottom = SpeechBottom)
     BuddySpeech(speech, replay, speechState, speechLane)
+    SayAgainBadge(
+        speech != null && !speechState.visible,
+        Modifier.align(Alignment.BottomEnd).byBuddyHead(),
+    ) { replay++ }
     AnimatedVisibility(thought != null, speechLane) {
         thought?.let { BuddyThought(it.text, actions.onThoughtDismiss, actionLabel = it.actionLabel) }
     }
@@ -384,6 +390,12 @@ private fun BoxScope.StepCorners(
 private val SpeechStart = Bench.Gutter
 private val SpeechEnd = Bench.BuddyEnd + 8.dp
 private val SpeechBottom = BottomClearance + Bench.ButtonHeight + Bench.ButtonLip + 10.dp
+
+/** The "say it again" badge sits right above the buddy's head, in its own column: it covers no button. */
+private val BadgeEnd = Bench.BuddyEnd + 4.dp
+private val BadgeBottom = Bench.BuddyBottom + Bench.BuddySize + 2.dp
+
+private fun Modifier.byBuddyHead(): Modifier = safeContentPadding().padding(end = BadgeEnd, bottom = BadgeBottom)
 
 /** The red badge above the title: on a critical step, and louder while a critical mistake pauses it. */
 @Composable

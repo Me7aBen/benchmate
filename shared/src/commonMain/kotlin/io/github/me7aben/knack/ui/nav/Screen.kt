@@ -18,6 +18,8 @@ sealed interface Screen {
         val kitId: String,
         val mode: Mode,
         val attempt: Int = 0,
+        /** Only this step, as a short drill (e.g. the critical step that ended the attempt). */
+        val onlyStep: String? = null,
     ) : Screen
 
     /** The result of a finished practice; [state] is the engine state it ended with. */

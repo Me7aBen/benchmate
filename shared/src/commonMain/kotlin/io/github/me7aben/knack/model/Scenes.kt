@@ -18,6 +18,21 @@ object Scenes {
      */
     const val BREADBOARD = "breadboard"
 
+    /**
+     * A set-value step done by sliding a cutter along a cable on a ruler: how much of the outer
+     * jacket to strip, measured from the cable's end.
+     */
+    const val CABLE_STRIP = "cable-strip"
+
+    /**
+     * A set-value step done by sliding a cutter across the untwisted wires on a ruler: how long they
+     * stay out of the jacket, measured from its edge.
+     */
+    const val CABLE_TRIM = "cable-trim"
+
+    /** The scenes a set-value step accepts. */
+    val forSetValue: Set<String> = setOf(CABLE_STRIP, CABLE_TRIM)
+
     /** The scenes an order step accepts. */
     val forOrder: Set<String> = setOf(RJ45_PLUG)
 

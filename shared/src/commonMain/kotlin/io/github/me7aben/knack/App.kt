@@ -126,6 +126,8 @@ fun App(
                             setSoundMuted,
                             backStack,
                             onFinished = { state ->
+                                // A one-step drill is not an attempt: it neither counts nor goes to the teacher.
+                                if (screen.onlyStep != null) return@PracticeRoute
                                 val record = ResultRecord.from(state, LOCAL_LEARNER, settings.gradeScale)
                                 appScope.launch { history.save(record, localNow()) }
                                 liveClient.name?.let { name ->
@@ -180,7 +182,7 @@ private fun Home(
                     // Optional: practice never depends on the teacher's server.
                     liveClass =
                         if (showLive) {
-                            { JoinLiveCard(liveClient, Modifier.widthIn(max = 520.dp)) }
+                            { JoinLiveCard(liveClient, Modifier.widthIn(max = 520.dp), onClose = { showLive = false }) }
                         } else {
                             null
                         },
@@ -191,23 +193,13 @@ private fun Home(
                     thought = streak?.takeIf { it != streakSeen.value }?.let { (note, days) -> note.text(days) },
                     onThoughtDismiss = { streakSeen.value = streak },
                 )
-            Tab.Progress -> {
-                val summary = summary ?: ProgressSummary.Empty
-                val cards = ready.map { it.card() }
-                ProgressScreen(
-                    streakDays = summary.streakDays,
-                    bestStreak = summary.bestStreak,
-                    week = summary.week,
-                    kits =
-                        ready.zip(cards) { kit, card ->
-                            KitProgress(card.id, card.title, summary.bestExamPercent[kit.procedure.id])
-                        },
-                    modifier = screen,
-                    scale = settings.gradeScale,
-                    showBuddy = settings.showCharacter,
-                )
-            }
-            Tab.Settings -> SettingsTab(settings, onSettingsChange, soundMuted, setSoundMuted, screen)
+            Tab.Progress -> ProgressTab(summary ?: ProgressSummary.Empty, ready, settings, screen)
+            Tab.Settings ->
+                SettingsTab(settings, onSettingsChange, soundMuted, setSoundMuted, screen) {
+                    // The teacher's kits come with the live class: open its card on the catalog.
+                    tab = Tab.Practice
+                    showLive = true
+                }
         }
         BenchNavBar(
             listOf(
@@ -219,6 +211,29 @@ private fun Home(
             onSelect = { tab = it },
         )
     }
+}
+
+/** Progress: the streak, the week and the best exam grade of each kit. */
+@Composable
+private fun ProgressTab(
+    summary: ProgressSummary,
+    ready: List<KitState.Ready>,
+    settings: AppSettings,
+    modifier: Modifier,
+) {
+    val cards = ready.map { it.card() }
+    ProgressScreen(
+        streakDays = summary.streakDays,
+        bestStreak = summary.bestStreak,
+        week = summary.week,
+        kits =
+            ready.zip(
+                cards,
+            ) { kit, card -> KitProgress(card.id, card.title, summary.bestExamPercent[kit.procedure.id]) },
+        modifier = modifier,
+        scale = settings.gradeScale,
+        showBuddy = settings.showCharacter,
+    )
 }
 
 /**
@@ -316,6 +331,7 @@ private fun SettingsTab(
     soundMuted: Boolean,
     setSoundMuted: (Boolean) -> Unit,
     modifier: Modifier,
+    onTeacherKits: () -> Unit,
 ) {
     SettingsScreen(
         settings.copy(sound = !soundMuted),
@@ -323,7 +339,7 @@ private fun SettingsTab(
             if (it.sound == soundMuted) setSoundMuted(!it.sound)
             onChange(it)
         },
-        onImportKit = {},
+        onTeacherKits = onTeacherKits,
         modifier = modifier,
     )
 }
