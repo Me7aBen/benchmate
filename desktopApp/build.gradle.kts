@@ -26,6 +26,13 @@ dependencies {
     testImplementation(libs.compose.ui.test)
 }
 
+// The app saves attempts on disk; tests get a fresh folder of their own instead of the user's.
+tasks.test {
+    val dataDir = layout.buildDirectory.dir("test-data")
+    systemProperty("knack.data.dir", dataDir.get().asFile.absolutePath)
+    doFirst { dataDir.get().asFile.deleteRecursively() }
+}
+
 compose.desktop {
     application {
         mainClass = "io.github.me7aben.knack.desktop.MainKt"
