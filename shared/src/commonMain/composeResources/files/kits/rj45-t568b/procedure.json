@@ -64,8 +64,8 @@
       "type": "setValue",
       "id": "strip-jacket",
       "instruction": {
-        "en": "Turn the dial to how much of the outer jacket (the grey cover) you strip off",
-        "es": "Gira el dial hasta cuánto de la cubierta exterior (el forro gris) vas a quitar"
+        "en": "Slide the cutter to mark how much of the grey outer jacket to strip, measured from the end of the cable",
+        "es": "Desliza el cutter para marcar cuánto forro gris vas a quitar, medido desde la punta del cable"
       },
       "hint": {
         "en": "About 25 mm, roughly the width of a thumb. That leaves room to untwist and straighten the wire pairs; you cut them shorter in a later step.",
@@ -76,7 +76,8 @@
       "target": 25,
       "tolerance": 5,
       "step": 1,
-      "unit": "mm"
+      "unit": "mm",
+      "scene": "cable-strip"
     },
     {
       "type": "order",
@@ -195,8 +196,8 @@
       "type": "setValue",
       "id": "trim-wires",
       "instruction": {
-        "en": "Cut the wires straight across: turn the dial to how much sticks out of the jacket",
-        "es": "Corta los cables en línea recta: gira el dial hasta cuánto sobresalen del forro"
+        "en": "Cut the wires straight: slide the cutter to how long they stay out of the jacket",
+        "es": "Corta los cables en línea recta: desliza el cutter hasta el largo que deben quedar fuera del forro"
       },
       "hint": {
         "en": "About 13 mm. If they are longer, the grey jacket ends outside the plug and the plug can't grip it; if shorter, the wires don't reach the gold contacts.",
@@ -207,107 +208,207 @@
       "target": 13,
       "tolerance": 1,
       "step": 1,
-      "unit": "mm"
+      "unit": "mm",
+      "scene": "cable-trim"
     },
     {
       "type": "tapZone",
       "id": "inspect-plug",
       "instruction": {
-        "en": "Check the plug before using it: tap the bent gold contact",
-        "es": "Revisa el conector antes de usarlo: toca el contacto dorado doblado"
+        "en": "Check the plug before crimping it: look at the three marked areas and tap what is wrong",
+        "es": "Revisa el conector antes de crimparlo: mira las tres zonas marcadas y toca lo que está mal"
       },
       "hint": {
-        "en": "Contacts are the 8 gold strips. A bent one leans to the side and looks darker. It would not cut into its wire, so that plug goes in the bin.",
-        "es": "Los contactos son las 8 tiras doradas. Uno doblado se ve inclinado y más oscuro. No cortaría su cable, así que ese conector se descarta."
+        "en": "Check four things: the colors in T568B order, all 8 wires touching the front, the contacts even, and the grey jacket inside the plug past the wedge. A wire that does not reach the front gets no contact and the cable fails.",
+        "es": "Revisa cuatro cosas: los colores en orden T568B, los 8 cables tocando el frente, los contactos parejos y el forro gris dentro del conector, pasando la cuña. Un cable que no llega al frente no hace contacto y el cable falla."
       },
       "zones": [
         {
-          "id": "pin1",
-          "left": 0.185,
-          "top": 0.1429,
-          "right": 0.2475,
-          "bottom": 0.5714,
+          "id": "end1",
+          "left": 0.0909,
+          "top": 0.0179,
+          "right": 0.1932,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 1 is straight.",
-            "es": "El contacto 1 está recto."
+            "en": "Wire 1 reaches the front of the plug.",
+            "es": "El cable 1 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin2",
-          "left": 0.27,
-          "top": 0.1429,
-          "right": 0.3325,
-          "bottom": 0.5714,
+          "id": "end2",
+          "left": 0.1932,
+          "top": 0.0179,
+          "right": 0.2955,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 2 is straight.",
-            "es": "El contacto 2 está recto."
+            "en": "Wire 2 reaches the front of the plug.",
+            "es": "El cable 2 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin3",
-          "left": 0.355,
-          "top": 0.1429,
-          "right": 0.4175,
-          "bottom": 0.5714,
+          "id": "end3",
+          "left": 0.2955,
+          "top": 0.0179,
+          "right": 0.3977,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 3 is straight.",
-            "es": "El contacto 3 está recto."
+            "en": "Wire 3 reaches the front of the plug.",
+            "es": "El cable 3 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin4",
-          "left": 0.44,
-          "top": 0.1429,
-          "right": 0.5025,
-          "bottom": 0.5714,
+          "id": "end4",
+          "left": 0.3977,
+          "top": 0.0179,
+          "right": 0.5,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 4 is straight.",
-            "es": "El contacto 4 está recto."
+            "en": "Wire 4 reaches the front of the plug.",
+            "es": "El cable 4 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin5",
-          "left": 0.525,
-          "top": 0.1429,
-          "right": 0.5875,
-          "bottom": 0.5714,
+          "id": "end5",
+          "left": 0.5,
+          "top": 0.0179,
+          "right": 0.6023,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 5 is straight.",
-            "es": "El contacto 5 está recto."
+            "en": "Wire 5 reaches the front of the plug.",
+            "es": "El cable 5 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin6",
-          "left": 0.61,
-          "top": 0.1429,
-          "right": 0.6725,
-          "bottom": 0.5714
+          "id": "end6",
+          "left": 0.6023,
+          "top": 0.0179,
+          "right": 0.7045,
+          "bottom": 0.1393
         },
         {
-          "id": "pin7",
-          "left": 0.695,
-          "top": 0.1429,
-          "right": 0.7575,
-          "bottom": 0.5714,
+          "id": "end7",
+          "left": 0.7045,
+          "top": 0.0179,
+          "right": 0.8068,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 7 is straight.",
-            "es": "El contacto 7 está recto."
+            "en": "Wire 7 reaches the front of the plug.",
+            "es": "El cable 7 llega hasta el frente del conector."
           }
         },
         {
-          "id": "pin8",
-          "left": 0.78,
-          "top": 0.1429,
-          "right": 0.8425,
-          "bottom": 0.5714,
+          "id": "end8",
+          "left": 0.8068,
+          "top": 0.0179,
+          "right": 0.9091,
+          "bottom": 0.1393,
           "explain": {
-            "en": "Contact 8 is straight.",
-            "es": "El contacto 8 está recto."
+            "en": "Wire 8 reaches the front of the plug.",
+            "es": "El cable 8 llega hasta el frente del conector."
+          }
+        },
+        {
+          "id": "contact1",
+          "left": 0.0909,
+          "top": 0.1429,
+          "right": 0.1932,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact2",
+          "left": 0.1932,
+          "top": 0.1429,
+          "right": 0.2955,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact3",
+          "left": 0.2955,
+          "top": 0.1429,
+          "right": 0.3977,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact4",
+          "left": 0.3977,
+          "top": 0.1429,
+          "right": 0.5,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact5",
+          "left": 0.5,
+          "top": 0.1429,
+          "right": 0.6023,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact6",
+          "left": 0.6023,
+          "top": 0.1429,
+          "right": 0.7045,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact7",
+          "left": 0.7045,
+          "top": 0.1429,
+          "right": 0.8068,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "contact8",
+          "left": 0.8068,
+          "top": 0.1429,
+          "right": 0.9091,
+          "bottom": 0.2321,
+          "explain": {
+            "en": "The contacts are even and still raised: that is how they look before crimping.",
+            "es": "Los contactos están parejos y aún arriba: así se ven antes de crimpar."
+          }
+        },
+        {
+          "id": "jacket",
+          "left": 0.25,
+          "top": 0.5321,
+          "right": 0.75,
+          "bottom": 0.7857,
+          "explain": {
+            "en": "The grey jacket goes in past the wedge, so the crimp will hold it.",
+            "es": "El forro gris entra hasta pasar la cuña, así el crimpado lo sujetará."
           }
         }
       ],
       "correctZoneIds": [
-        "pin6"
+        "end6"
       ]
     },
     {

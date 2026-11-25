@@ -21,6 +21,7 @@ data class ValidationError(
  * - TapSequence: correctSequence is not empty and only uses existing zones
  * - DragToTarget: every piece is placed, on an existing target; a scene must be one of [Scenes.forDragToTarget]
  * - SetValue: min < max, target inside min..max, tolerance >= 0
+ * - SetValue: a scene must be one of [Scenes.forSetValue]
  * - Hold: fillMillis > 0 and 0 <= windowStart < windowEnd <= 1; a scene must be one of [Scenes.forHold]
  * - Checklist: at least one item
  */
@@ -120,7 +121,7 @@ object ProcedureValidator {
             step.min >= step.max -> "min must be lower than max"
             step.target !in step.min..step.max -> "target ${step.target} is outside ${step.min}..${step.max}"
             step.tolerance < 0 -> "tolerance cannot be negative"
-            else -> null
+            else -> sceneProblem(step.scene, "a set-value", Scenes.forSetValue)
         }
 
     private fun holdProblem(step: Step.Hold): String? =

@@ -50,13 +50,13 @@ sealed interface KitState {
 
 /** The kits that come with the app. */
 object BundledKits {
-    /** Crimping a T568B patch cable. The plug drawing stands in for photos on the inspection step. */
+    /** Crimping a T568B patch cable. The drawing of the plug from above stands in for photos on the inspection step. */
     val rj45: BundledKit =
         BundledKit(
             folder = "files/kits/rj45-t568b",
             art = KitArt.Connector,
             stepArt = { step ->
-                if (step.id == "inspect-plug") ConnectorPainter(T568B.colors, bentPin = BENT_PIN_INDEX) else null
+                if (step.id == "inspect-plug") PlugTopPainter(T568B.colors, shortWire = SHORT_WIRE_INDEX) else null
             },
             swatchFor = T568B::swatchFor,
         )

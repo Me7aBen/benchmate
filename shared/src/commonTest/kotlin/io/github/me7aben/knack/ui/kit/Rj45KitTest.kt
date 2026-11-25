@@ -62,8 +62,9 @@ class Rj45KitTest {
         runTest {
             val step = loadRj45().steps.filterIsInstance<Step.TapZone>().single()
             assertNotNull(BundledKits.rj45.stepArt(step), "the inspection step needs the plug drawing")
-            assertEquals(setOf("pin${BENT_PIN_INDEX + 1}"), step.correctZoneIds, "the bent contact is the answer")
-            step.zones.zip(PinZones).forEach { (zone, drawn) ->
+            assertEquals(setOf("end${SHORT_WIRE_INDEX + 1}"), step.correctZoneIds, "the short wire is the answer")
+            assertEquals(InspectionZones.map { it.id }, step.zones.map { it.id })
+            step.zones.zip(InspectionZones).forEach { (zone, drawn) ->
                 listOf(
                     zone.left to drawn.left,
                     zone.top to drawn.top,

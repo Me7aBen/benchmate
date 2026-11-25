@@ -64,7 +64,7 @@ private fun notchOf(
     return ((value - range.start) / notch).roundToInt()
 }
 
-private fun FeedbackSink.tickIfNotchChanged(
+internal fun FeedbackSink.tickIfNotchChanged(
     old: Float,
     new: Float,
     range: ClosedFloatingPointRange<Float>,
