@@ -255,4 +255,18 @@
     <string name="class_room">sala %1$s</string>
     <string name="class_exported">Guardado en %1$s</string>
     <string name="class_export_failed">No se pudieron guardar los archivos: %1$s</string>
+    <plurals name="buddy_streak_keep">
+        <item quantity="one">Llevas 1 día. ¡Practica hoy para seguir!</item>
+        <item quantity="other">Llevas %1$d días. ¡Practica hoy para no perderla!</item>
+    </plurals>
+    <plurals name="buddy_streak_done">
+        <item quantity="one">¡Primer día de tu racha! Hasta mañana.</item>
+        <item quantity="other">¡%1$d días seguidos! Hasta mañana.</item>
+    </plurals>
+    <string name="buddy_streak_start">Termina un kit hoy y empieza tu racha.</string>
+    <string name="buddy_streak_restart">Hoy empieza otra racha: basta un kit.</string>
+    <plurals name="catalog_streak_short">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
 </resources>

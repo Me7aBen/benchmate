@@ -32,6 +32,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.catalog_critical
@@ -43,9 +45,11 @@ import io.github.me7aben.knack.resources.catalog_offline
 import io.github.me7aben.knack.resources.catalog_practice
 import io.github.me7aben.knack.resources.catalog_steps
 import io.github.me7aben.knack.resources.catalog_streak
+import io.github.me7aben.knack.resources.catalog_streak_short
 import io.github.me7aben.knack.resources.catalog_title
 import io.github.me7aben.knack.ui.buddy.BenchBuddy
 import io.github.me7aben.knack.ui.buddy.BuddyState
+import io.github.me7aben.knack.ui.buddy.BuddyThought
 import io.github.me7aben.knack.ui.buddy.Mood
 import io.github.me7aben.knack.ui.theme.Bench
 import io.github.me7aben.knack.ui.theme.BrassButton
@@ -86,7 +90,8 @@ private val CardMinWidth = 150.dp
  * the optional way into a live class. Stateless: the caller passes [kits] and handles the clicks.
  * [liveClass] is shown under the join button when the learner opens it; [barAction] sits at the end
  * of the top bar (e.g. the sound toggle). [notice] goes above the kits (e.g. kits still loading, or
- * a kit that could not be opened).
+ * a kit that could not be opened). [thought] rises from the buddy (e.g. about the streak) until
+ * [onThoughtDismiss].
  */
 @Composable
 fun CatalogScreen(
@@ -101,6 +106,8 @@ fun CatalogScreen(
     showBuddy: Boolean = true,
     barAction: (@Composable () -> Unit)? = null,
     notice: (@Composable () -> Unit)? = null,
+    thought: String? = null,
+    onThoughtDismiss: () -> Unit = {},
 ) {
     CuttingMat(modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -134,15 +141,15 @@ fun CatalogScreen(
         // No belly sign here: signs answer engine events, and nothing happened yet.
         // The open join card needs the corner, so the buddy steps aside.
         if (showBuddy && liveClass == null) {
-            BenchBuddy(
-                buddy,
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom)
-                    .size(Bench.BuddySize)
-                    .testTag("catalog-buddy"),
-                belly = null,
-            )
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom),
+                horizontalAlignment = Alignment.End,
+            ) {
+                thought?.let {
+                    BuddyThought(it, onThoughtDismiss, Modifier.padding(end = 12.dp).testTag("catalog-thought"))
+                }
+                BenchBuddy(buddy, Modifier.size(Bench.BuddySize).testTag("catalog-buddy"), belly = null)
+            }
         }
     }
 }
@@ -157,7 +164,14 @@ private fun Header(
     val bench = KnackTheme.bench
     Column(Modifier.padding(top = Bench.Gutter), verticalArrangement = Arrangement.spacedBy(Bench.TitleGap)) {
         Row(Modifier.height(Bench.BarHeight), verticalAlignment = Alignment.CenterVertically) {
-            Text(APP_NAME, style = KnackTheme.type.bar, color = bench.title, modifier = Modifier.weight(1f))
+            Text(
+                APP_NAME,
+                style = KnackTheme.type.bar,
+                color = bench.title,
+                maxLines = 1,
+                softWrap = false,
+                modifier = Modifier.weight(1f),
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                 streakDays?.let { StreakPill(it) }
                 barAction?.invoke()
@@ -173,12 +187,15 @@ private fun Header(
     }
 }
 
-/** The streak as a dark pill with a brass bolt. */
+/** The streak as a short dark pill with a brass bolt ("⚡ 3 days"); screen readers hear it whole. */
 @Composable
 private fun StreakPill(days: Int) {
     val bench = KnackTheme.bench
+    val whole = pluralStringResource(Res.plurals.catalog_streak, days, days)
     Row(
         Modifier
+            .clearAndSetSemantics { contentDescription = whole }
+            .testTag("catalog-streak")
             .background(bench.card, CircleShape)
             .border(2.dp, bench.cardLine, CircleShape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -187,7 +204,7 @@ private fun StreakPill(days: Int) {
     ) {
         Text("⚡", style = KnackTheme.type.label, color = bench.brassButton)
         Text(
-            pluralStringResource(Res.plurals.catalog_streak, days, days),
+            pluralStringResource(Res.plurals.catalog_streak_short, days, days),
             style = KnackTheme.type.label,
             color = bench.title,
         )

@@ -151,6 +151,10 @@ class PracticeFlowTest {
             onNodeWithTag("step-close").performClick()
             waitForTag(kit)
 
+            // Back home, the buddy cheers the day that now counts for the streak.
+            waitForTag("catalog-thought")
+            save("flow-12-catalog-streak.png")
+
             // The finished exam was saved: today counts for the streak and the kit has a best grade.
             onNodeWithTag("nav-Progress").performClick()
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { streak() != "0" }
