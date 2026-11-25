@@ -11,25 +11,48 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.intl.Locale
 import io.github.me7aben.knack.desktop.live.LiveServer
+import io.github.me7aben.knack.desktop.live.Participant
 import io.github.me7aben.knack.desktop.live.localNetworkAddresses
+import io.github.me7aben.knack.live.ClassResult
 import io.github.me7aben.knack.live.JoinLink
+import io.github.me7aben.knack.model.Procedure
+import io.github.me7aben.knack.results.ClassSummary
+import io.github.me7aben.knack.scoring.GradeScale
+import io.github.me7aben.knack.ui.kit.BundledKits
+import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.live.BenchProgress
+import io.github.me7aben.knack.ui.live.ClassCloseScreen
+import io.github.me7aben.knack.ui.live.ClassControls
+import io.github.me7aben.knack.ui.live.ClassKit
+import io.github.me7aben.knack.ui.live.ClassTexts
 import io.github.me7aben.knack.ui.live.LiveRoomPanel
 import io.github.me7aben.knack.ui.live.RoomParticipant
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import java.io.File
 import java.io.IOException
 
 /**
  * The teacher's live room: opens the server while it is on screen and closes it when it leaves, so
- * nothing listens on the network unless the teacher asked for it.
+ * nothing listens on the network unless the teacher asked for it. The teacher starts a kit on every
+ * phone, follows each bench, then ends the class to see the grades and export them for the LMS.
+ * [exportFolder] gives the folder for a procedure id; tests pass a temporary one, and their own
+ * [newServer] on a free port.
  */
 @Composable
-fun TeacherLiveScreen(modifier: Modifier = Modifier) {
-    val server = remember { LiveServer() }
+fun TeacherLiveScreen(
+    modifier: Modifier = Modifier,
+    scale: GradeScale = GradeScale.Percent,
+    exportFolder: (String) -> File = { ClassExport.defaultFolder(it) },
+    newServer: () -> LiveServer = { LiveServer() },
+) {
+    val server = remember { newServer() }
     var port by remember { mutableStateOf<Int?>(null) }
-    val address = remember { localNetworkAddresses().firstOrNull() }
-    val participants by server.participants.collectAsState()
-    val log by server.log.collectAsState()
+    var kits by remember { mutableStateOf<List<KitState.Ready>>(emptyList()) }
+    var closed by remember { mutableStateOf(false) }
+    val results by server.liveClass.results.collectAsState()
+    val current by server.liveClass.current.collectAsState()
 
     LaunchedEffect(server) {
         port =
@@ -39,27 +62,107 @@ fun TeacherLiveScreen(modifier: Modifier = Modifier) {
                 null // Port busy or no network: the panel still shows the code, without a join link.
             }
     }
+    LaunchedEffect(Unit) { kits = BundledKits.all.map { BundledKits.load(it) }.filterIsInstance<KitState.Ready>() }
     DisposableEffect(server) { onDispose { server.close() } }
 
-    val currentPort = port
-    val joinUri =
-        if (address != null &&
-            currentPort != null
-        ) {
-            JoinLink(address, currentPort, server.room).toUri()
-        } else {
-            null
-        }
     KnackTheme {
         Surface(modifier.fillMaxSize()) {
-            LiveRoomPanel(
-                room = server.room.digits,
-                joinUri = joinUri,
-                address = address?.let { host -> currentPort?.let { "$host:$it" } },
-                participants = participants.map { RoomParticipant(it.id, it.name, it.roundTripMillis) },
-                log = log,
-                onPingAll = server::pingAll,
-            )
+            val shownId = current?.procedureId ?: results.lastOrNull()?.record?.procedureId
+            val procedure = kits.firstOrNull { it.procedure.id == shownId }?.procedure
+            if (closed && procedure != null) {
+                ClassEnd(server, procedure, results, scale, exportFolder, onNewClass = { closed = false })
+            } else {
+                Room(server, port, kits, onEnd = { closed = true })
+            }
         }
     }
 }
+
+/** The room while the class runs: who is in, how each bench goes, and the class controls. */
+@Composable
+private fun Room(
+    server: LiveServer,
+    port: Int?,
+    kits: List<KitState.Ready>,
+    onEnd: () -> Unit,
+) {
+    val address = remember { localNetworkAddresses().firstOrNull() }
+    val participants by server.participants.collectAsState()
+    val log by server.log.collectAsState()
+    val results by server.liveClass.results.collectAsState()
+    val current by server.liveClass.current.collectAsState()
+    val language = Locale.current.language
+    val classKits = kits.map { ClassKit(it.procedure.id, it.procedure.title.forLanguage(language)) }
+    var selected by remember { mutableStateOf<String?>(null) }
+    val chosen = selected ?: classKits.firstOrNull()?.procedureId
+    LiveRoomPanel(
+        room = server.room.digits,
+        joinUri = if (address != null && port != null) JoinLink(address, port, server.room).toUri() else null,
+        address = address?.let { host -> port?.let { "$host:$it" } },
+        participants = participants.map { it.toRoomParticipant() },
+        log = log,
+        onPingAll = server::pingAll,
+        controls = {
+            ClassControls(
+                kits = classKits,
+                selected = chosen,
+                onSelect = { selected = it },
+                onStart = { mode ->
+                    classKits.firstOrNull { it.procedureId == chosen }?.let { kit ->
+                        server.liveClass.start(kit.procedureId, mode, kit.title)
+                    }
+                },
+                results = results.size,
+                onEnd = onEnd,
+                running =
+                    current?.let { start ->
+                        classKits.firstOrNull { it.procedureId == start.procedureId }?.let { it to start.mode }
+                    },
+            )
+        },
+    )
+}
+
+/** The class at the end: grades, what to teach next time, and the export for the LMS. */
+@Composable
+private fun ClassEnd(
+    server: LiveServer,
+    procedure: Procedure,
+    results: List<ClassResult>,
+    scale: GradeScale,
+    exportFolder: (String) -> File,
+    onNewClass: () -> Unit,
+) {
+    var export by remember { mutableStateOf<Result<File>?>(null) }
+    ClassCloseScreen(
+        classTitle = ClassTexts.classTitle(server.room.digits),
+        procedure = procedure,
+        summary = ClassSummary.of(results.map { it.record }, procedure),
+        scale = scale,
+        onExport = {
+            export =
+                try {
+                    val folder = exportFolder(procedure.id)
+                    ClassExport.write(results, folder)
+                    Result.success(folder)
+                } catch (e: IOException) {
+                    Result.failure(e)
+                }
+        },
+        onNewClass = {
+            server.liveClass.newClass()
+            onNewClass()
+        },
+        note = export?.fold({ ClassTexts.exported(it.path) }, { ClassTexts.exportFailed(it.message.orEmpty()) }),
+    )
+}
+
+private fun Participant.toRoomParticipant(): RoomParticipant =
+    RoomParticipant(
+        id = id,
+        name = name,
+        roundTripMillis = roundTripMillis,
+        progress =
+            progress?.let { BenchProgress.Working(it.done, it.steps, it.errors) }
+                ?: lastResult?.let { BenchProgress.Finished(it.percent, it.criticalErrors > 0) },
+    )
