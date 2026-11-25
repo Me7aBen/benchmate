@@ -32,7 +32,7 @@ fun main() =
             Window(
                 onCloseRequest = { roomOpen = false },
                 title = LiveRoomTexts.windowTitle,
-                state = rememberWindowState(width = 900.dp, height = 640.dp),
+                state = rememberWindowState(width = 1180.dp, height = 720.dp),
             ) {
                 TeacherLiveScreen()
             }

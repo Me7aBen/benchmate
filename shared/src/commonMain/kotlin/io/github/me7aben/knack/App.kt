@@ -11,6 +11,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
@@ -20,7 +21,11 @@ import io.github.me7aben.knack.history.AttemptHistory
 import io.github.me7aben.knack.history.ProgressSummary
 import io.github.me7aben.knack.history.localNow
 import io.github.me7aben.knack.history.rememberAttemptHistory
+import io.github.me7aben.knack.live.ClassProgress
+import io.github.me7aben.knack.live.ClassResult
+import io.github.me7aben.knack.live.ClassStart
 import io.github.me7aben.knack.live.LiveClient
+import io.github.me7aben.knack.live.classStart
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.nav_practice
 import io.github.me7aben.knack.resources.nav_progress
@@ -68,20 +73,39 @@ fun App(history: AttemptHistory = rememberAttemptHistory()) {
     var settings by remember { mutableStateOf(AppSettings()) }
     var kits by remember { mutableStateOf<List<KitState>?>(null) }
     LaunchedEffect(Unit) { kits = BundledKits.all.map { BundledKits.load(it) } }
+    val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
+    // The live class outlives the screens: joining in the catalog stays joined during a practice.
+    val liveClient = remember(appScope) { LiveClient(appScope) }
+    DisposableEffect(liveClient) { onDispose { liveClient.leave() } }
+    FollowTheTeacher(liveClient, ready, backStack)
     KnackTheme {
         ProvideFeedback(muted = soundMuted, vibrate = settings.vibration) {
-            val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
             when (val screen = backStack.current) {
-                Screen.Home -> Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack, history)
+                Screen.Home ->
+                    Home(kits, settings, { settings = it }, soundMuted, setSoundMuted, backStack, history, liveClient)
                 is Screen.Practice -> {
                     val kit = ready.firstOrNull { it.kit.id == screen.kitId }
                     if (kit == null) {
                         LaunchedEffect(screen) { backStack.reset() }
                     } else {
-                        PracticeRoute(screen, kit, soundMuted, setSoundMuted, backStack) { state ->
-                            val record = ResultRecord.from(state, LOCAL_LEARNER, settings.gradeScale)
-                            appScope.launch { history.save(record, localNow()) }
-                        }
+                        PracticeRoute(
+                            screen,
+                            kit,
+                            soundMuted,
+                            setSoundMuted,
+                            backStack,
+                            onFinished = { state ->
+                                val record = ResultRecord.from(state, LOCAL_LEARNER, settings.gradeScale)
+                                appScope.launch { history.save(record, localNow()) }
+                                liveClient.name?.let { name ->
+                                    val shared = record.copy(learner = name)
+                                    liveClient.send(ClassResult.of(state, shared).toEnvelope())
+                                }
+                            },
+                            onProgress = { state ->
+                                if (liveClient.name != null) liveClient.send(ClassProgress.of(state).toEnvelope())
+                            },
+                        )
                     }
                 }
                 is Screen.Result -> ResultRoute(screen, settings.gradeScale, backStack)
@@ -100,10 +124,8 @@ private fun Home(
     setSoundMuted: (Boolean) -> Unit,
     backStack: BackStack,
     history: AttemptHistory,
+    liveClient: LiveClient,
 ) {
-    val scope = rememberCoroutineScope()
-    val liveClient = remember(scope) { LiveClient(scope) }
-    DisposableEffect(liveClient) { onDispose { liveClient.leave() } }
     var tab by rememberSaveable { mutableStateOf(Tab.Practice) }
     var showLive by remember { mutableStateOf(false) }
     val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
@@ -156,6 +178,31 @@ private fun Home(
             selected = tab,
             onSelect = { tab = it },
         )
+    }
+}
+
+/**
+ * Opens the kit the teacher starts in the live class. Each start is followed once: a phone that
+ * reconnects gets the same start again and keeps its practice.
+ */
+@Composable
+private fun FollowTheTeacher(
+    liveClient: LiveClient,
+    ready: List<KitState.Ready>,
+    backStack: BackStack,
+) {
+    val currentReady by rememberUpdatedState(ready)
+    var followed by remember { mutableStateOf<ClassStart?>(null) }
+    LaunchedEffect(liveClient) {
+        liveClient.messages.collect { message ->
+            val start = message.envelope.classStart()
+            val kit = start?.let { s -> currentReady.firstOrNull { it.procedure.id == s.procedureId } }
+            if (start != null && kit != null && start != followed) {
+                followed = start
+                backStack.reset()
+                backStack.push(Screen.Practice(kit.kit.id, start.mode, attempt = start.round))
+            }
+        }
     }
 }
 

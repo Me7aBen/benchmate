@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -29,6 +30,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.alexzhirkevich.qrose.rememberQrCodePainter
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.bench_critical
+import io.github.me7aben.knack.resources.bench_finished
+import io.github.me7aben.knack.resources.bench_working
 import io.github.me7aben.knack.resources.live_address
 import io.github.me7aben.knack.resources.live_benches
 import io.github.me7aben.knack.resources.live_class_label
@@ -43,8 +47,9 @@ import io.github.me7aben.knack.resources.live_room_code
 import io.github.me7aben.knack.resources.live_scan
 import io.github.me7aben.knack.resources.live_waiting_students
 import io.github.me7aben.knack.resources.live_window_title
+import io.github.me7aben.knack.scoring.GradeScale
+import io.github.me7aben.knack.ui.theme.BenchOutlinedButton
 import io.github.me7aben.knack.ui.theme.BenchPanel
-import io.github.me7aben.knack.ui.theme.BrassButton
 import io.github.me7aben.knack.ui.theme.CuttingMat
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.PaperCard
@@ -58,7 +63,25 @@ data class RoomParticipant(
     val id: String,
     val name: String,
     val roundTripMillis: Long? = null,
+    val progress: BenchProgress? = null,
 )
+
+/** What a student's bench says about the current practice. */
+@Immutable
+sealed interface BenchProgress {
+    /** [done] of [steps] steps finished, with [errors] wrong answers so far. */
+    data class Working(
+        val done: Int,
+        val steps: Int,
+        val errors: Int,
+    ) : BenchProgress
+
+    /** Finished with [percent], or with a critical error (no grade). */
+    data class Finished(
+        val percent: Int,
+        val critical: Boolean,
+    ) : BenchProgress
+}
 
 private const val LOG_LINES = 12
 private val BenchMinWidth = 180.dp
@@ -81,6 +104,7 @@ fun LiveRoomPanel(
     log: List<RoomNote>,
     onPingAll: () -> Unit,
     modifier: Modifier = Modifier,
+    controls: @Composable RowScope.() -> Unit = {},
 ) {
     val bench = KnackTheme.bench
     CuttingMat(modifier.fillMaxSize()) {
@@ -110,12 +134,16 @@ fun LiveRoomPanel(
                 }
             }
             Spacer(Modifier.height(16.dp))
-            BrassButton(
-                stringResource(Res.string.live_ping_all),
-                onPingAll,
-                enabled = participants.isNotEmpty(),
-                modifier = Modifier.testTag("live-ping-all"),
-            )
+            Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                BenchOutlinedButton(
+                    stringResource(Res.string.live_ping_all),
+                    onPingAll,
+                    enabled = participants.isNotEmpty(),
+                    modifier = Modifier.testTag("live-ping-all"),
+                )
+                Spacer(Modifier.weight(1f))
+                controls()
+            }
         }
     }
 }
@@ -205,20 +233,40 @@ private fun RoomTicket(
     }
 }
 
-/** One student's bench: their name and the round trip of their last answer. */
+/** One student's bench: their name, how their practice goes and the round trip of their last answer. */
 @Composable
 private fun BenchCard(participant: RoomParticipant) {
     val bench = KnackTheme.bench
-    PaperCard(Modifier.fillMaxWidth().height(96.dp)) {
-        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+    PaperCard(Modifier.fillMaxWidth().height(96.dp).testTag("bench-${participant.name}")) {
+        Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text(participant.name, style = KnackTheme.type.bodyBold, color = bench.onPaper, maxLines = 1)
+            participant.progress?.let { BenchProgressLine(it) }
             Text(
                 participant.roundTripMillis?.let { "$it ms" } ?: "—",
-                style = KnackTheme.type.smallBold,
+                style = KnackTheme.type.small,
                 color = bench.onPaperMuted,
             )
         }
     }
+}
+
+@Composable
+private fun BenchProgressLine(progress: BenchProgress) {
+    val bench = KnackTheme.bench
+    val (text, color) =
+        when (progress) {
+            is BenchProgress.Working ->
+                stringResource(Res.string.bench_working, progress.done, progress.steps, progress.errors) to
+                    bench.onPaper
+            is BenchProgress.Finished ->
+                if (progress.critical) {
+                    stringResource(Res.string.bench_critical) to KnackTheme.feedback.mistake
+                } else {
+                    stringResource(Res.string.bench_finished, GradeScale.Percent.format(progress.percent)) to
+                        bench.brassShadow
+                }
+        }
+    Text(text, style = KnackTheme.type.smallBold, color = color, maxLines = 1)
 }
 
 /** A free bench, drawn as a dashed outline: where the next student will appear. */

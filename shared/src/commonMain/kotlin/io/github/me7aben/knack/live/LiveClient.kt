@@ -103,6 +103,10 @@ class LiveClient(
     private var connection: Job? = null
     private var outbox: Channel<Envelope>? = null
 
+    /** The name given to the last [join]; null when not in a room. */
+    var name: String? = null
+        private set
+
     val status: StateFlow<LiveStatus> = mutableStatus.asStateFlow()
     val messages: SharedFlow<LiveMessage> = mutableMessages.asSharedFlow()
 
@@ -112,6 +116,7 @@ class LiveClient(
         name: String,
     ) {
         leave()
+        this.name = name
         connection = scope.launch { keepConnected(link, name) }
     }
 
@@ -119,6 +124,7 @@ class LiveClient(
         connection?.cancel()
         connection = null
         outbox = null
+        name = null
         mutableStatus.value = LiveStatus.Idle
     }
 
