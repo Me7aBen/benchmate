@@ -269,4 +269,23 @@
         <item quantity="one">%1$d día</item>
         <item quantity="other">%1$d días</item>
     </plurals>
+    <string name="catalog_from_teacher">Del docente</string>
+    <string name="editor_title">Editor de kits</string>
+    <string name="editor_help">Cada kit es un procedure.json. Los kits guardados se ofrecen a los teléfonos en la clase en vivo.</string>
+    <string name="editor_new">Nuevo kit</string>
+    <string name="editor_save">Guardar</string>
+    <string name="editor_kits">Tus kits</string>
+    <string name="editor_no_kits">Aún no hay kits. Empieza con «Nuevo kit».</string>
+    <string name="editor_menu">Editor de kits</string>
+    <string name="editor_window">Knack · Editor de kits</string>
+    <string name="editor_saved">Guardado en %1$s. Los teléfonos lo reciben al unirse a la clase en vivo.</string>
+    <string name="editor_save_failed">No se pudo guardar: %1$s</string>
+    <plurals name="editor_ready">
+        <item quantity="one">Listo para compartir: %1$d paso</item>
+        <item quantity="other">Listo para compartir: %1$d pasos</item>
+    </plurals>
+    <plurals name="editor_problems">
+        <item quantity="one">%1$d problema por corregir</item>
+        <item quantity="other">%1$d problemas por corregir</item>
+    </plurals>
 </resources>

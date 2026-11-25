@@ -92,18 +92,25 @@ fun openDatabase(builder: RoomDatabase.Builder<KnackDatabase>): KnackDatabase =
 internal expect fun rememberDatabaseBuilder(): () -> RoomDatabase.Builder<KnackDatabase>
 
 /** One database per process, opened on first use. */
-private object SharedHistory {
-    private var history: AttemptHistory? = null
+private object SharedDatabase {
+    private var database: KnackDatabase? = null
 
-    fun get(builder: () -> RoomDatabase.Builder<KnackDatabase>): AttemptHistory =
-        history ?: RoomAttemptHistory(openDatabase(builder()).attempts()).also { history = it }
+    fun get(builder: () -> RoomDatabase.Builder<KnackDatabase>): KnackDatabase =
+        database ?: openDatabase(builder()).also { database = it }
 }
 
 /** The device's attempt history, shared by every screen. */
 @Composable
 fun rememberAttemptHistory(): AttemptHistory {
     val builder = rememberDatabaseBuilder()
-    return remember { SharedHistory.get(builder) }
+    return remember { RoomAttemptHistory(SharedDatabase.get(builder).attempts()) }
+}
+
+/** The kits this device got from teachers, shared by every screen. */
+@Composable
+fun rememberKitShelf(): KitShelf {
+    val builder = rememberDatabaseBuilder()
+    return remember { RoomKitShelf(SharedDatabase.get(builder).kits()) }
 }
 
 internal const val DATABASE_FILE = "knack.db"

@@ -17,6 +17,7 @@ import io.github.me7aben.knack.desktop.live.Participant
 import io.github.me7aben.knack.desktop.live.localNetworkAddresses
 import io.github.me7aben.knack.live.ClassResult
 import io.github.me7aben.knack.live.JoinLink
+import io.github.me7aben.knack.live.TeacherKit
 import io.github.me7aben.knack.model.Procedure
 import io.github.me7aben.knack.results.ClassSummary
 import io.github.me7aben.knack.scoring.GradeScale
@@ -37,19 +38,22 @@ import java.io.IOException
  * The teacher's live room: opens the server while it is on screen and closes it when it leaves, so
  * nothing listens on the network unless the teacher asked for it. The teacher starts a kit on every
  * phone, follows each bench, then ends the class to see the grades and export them for the LMS.
- * [exportFolder] gives the folder for a procedure id; tests pass a temporary one, and their own
- * [newServer] on a free port.
+ * The kits are the bundled ones plus the teacher's own from [folder], which phones download from
+ * the room. [exportFolder] gives the folder for a procedure id; tests pass a temporary one, and
+ * their own [newServer] (given the catalog to serve) on a free port.
  */
 @Composable
 fun TeacherLiveScreen(
     modifier: Modifier = Modifier,
     scale: GradeScale = GradeScale.Percent,
     exportFolder: (String) -> File = { ClassExport.defaultFolder(it) },
-    newServer: () -> LiveServer = { LiveServer() },
+    folder: TeacherKitFolder = remember { TeacherKitFolder() },
+    newServer: (catalog: () -> List<TeacherKit>) -> LiveServer = { LiveServer(catalog = it) },
 ) {
-    val server = remember { newServer() }
+    val own by folder.kits.collectAsState()
+    val server = remember { newServer { folder.kits.value } }
     var port by remember { mutableStateOf<Int?>(null) }
-    var kits by remember { mutableStateOf<List<KitState.Ready>>(emptyList()) }
+    var bundled by remember { mutableStateOf<List<Procedure>>(emptyList()) }
     var closed by remember { mutableStateOf(false) }
     val results by server.liveClass.results.collectAsState()
     val current by server.liveClass.current.collectAsState()
@@ -62,13 +66,22 @@ fun TeacherLiveScreen(
                 null // Port busy or no network: the panel still shows the code, without a join link.
             }
     }
-    LaunchedEffect(Unit) { kits = BundledKits.all.map { BundledKits.load(it) }.filterIsInstance<KitState.Ready>() }
+    LaunchedEffect(Unit) {
+        bundled =
+            BundledKits.all
+                .map { BundledKits.load(it) }
+                .filterIsInstance<KitState.Ready>()
+                .map { it.procedure }
+        folder.refresh()
+    }
+    // The teacher's kits after the bundled ones; a bundled id always wins, as on the phones.
+    val kits = bundled + own.map { it.procedure }.filter { kit -> bundled.none { it.id == kit.id } }
     DisposableEffect(server) { onDispose { server.close() } }
 
     KnackTheme {
         Surface(modifier.fillMaxSize()) {
             val shownId = current?.procedureId ?: results.lastOrNull()?.record?.procedureId
-            val procedure = kits.firstOrNull { it.procedure.id == shownId }?.procedure
+            val procedure = kits.firstOrNull { it.id == shownId }
             if (closed && procedure != null) {
                 ClassEnd(server, procedure, results, scale, exportFolder, onNewClass = { closed = false })
             } else {
@@ -83,7 +96,7 @@ fun TeacherLiveScreen(
 private fun Room(
     server: LiveServer,
     port: Int?,
-    kits: List<KitState.Ready>,
+    kits: List<Procedure>,
     onEnd: () -> Unit,
 ) {
     val address = remember { localNetworkAddresses().firstOrNull() }
@@ -92,7 +105,7 @@ private fun Room(
     val results by server.liveClass.results.collectAsState()
     val current by server.liveClass.current.collectAsState()
     val language = Locale.current.language
-    val classKits = kits.map { ClassKit(it.procedure.id, it.procedure.title.forLanguage(language)) }
+    val classKits = kits.map { ClassKit(it.id, it.title.forLanguage(language)) }
     var selected by remember { mutableStateOf<String?>(null) }
     val chosen = selected ?: classKits.firstOrNull()?.procedureId
     LiveRoomPanel(
