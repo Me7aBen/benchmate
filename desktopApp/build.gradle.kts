@@ -30,6 +30,9 @@ dependencies {
 tasks.test {
     val dataDir = layout.buildDirectory.dir("test-data")
     systemProperty("knack.data.dir", dataDir.get().asFile.absolutePath)
+    // Tests make no sound and put no Java icon in the macOS Dock.
+    systemProperty("knack.sound", "off")
+    systemProperty("apple.awt.UIElement", "true")
     doFirst { dataDir.get().asFile.deleteRecursively() }
 }
 

@@ -84,3 +84,9 @@ dependencies {
 compose.resources {
     packageOfResClass = "io.github.me7aben.knack.resources"
 }
+
+// Tests make no sound and put no Java icon in the macOS Dock.
+tasks.named<Test>("jvmTest") {
+    systemProperty("knack.sound", "off")
+    systemProperty("apple.awt.UIElement", "true")
+}

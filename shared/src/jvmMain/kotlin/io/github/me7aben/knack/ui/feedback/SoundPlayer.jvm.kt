@@ -32,6 +32,9 @@ private class JvmSoundPlayer(
     }
 }
 
+/** The system property that turns every sound off when set to `off` (the test tasks set it). */
+internal const val SOUND_PROPERTY = "knack.sound"
+
 @Composable
 internal actual fun rememberSoundPlayer(custom: Map<FeedbackEvent, ByteArray>): SoundPlayer =
-    remember(custom) { JvmSoundPlayer(custom) }
+    remember(custom) { if (System.getProperty(SOUND_PROPERTY) == "off") SilentSoundPlayer else JvmSoundPlayer(custom) }
