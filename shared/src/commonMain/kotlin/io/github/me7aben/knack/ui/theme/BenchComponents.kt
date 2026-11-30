@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.MaterialTheme
@@ -57,8 +56,9 @@ private const val PAPER_SHADOW_ALPHA = 0.28f
 private const val DISABLED_ALPHA = 0.45f
 private val BarButtonLine = 2.dp
 private val BarIcon = 20.dp
-private val HintLip = 4.dp
-private const val COIN_GROOVE_INSET = 3
+
+/** Corner of the main and secondary buttons. */
+private val ButtonRadius = 12.dp
 private const val BULB_FRACTION = 0.42f
 
 /**
@@ -107,7 +107,7 @@ fun BenchPanel(
     }
 }
 
-/** The main button: a brass pill, 64 dp tall, with a darker lip under it that sinks when pressed. */
+/** The main button: a flat cobalt block, 64 dp tall, that darkens while pressed. */
 @Composable
 fun BrassButton(
     text: String,
@@ -133,15 +133,15 @@ fun BrassButton(
                 val lip = Bench.ButtonLip.toPx()
                 val ink = InkWidth.toPx()
                 val half = ink / 2
-                val radius = CornerRadius(size.height / 2)
+                val radius = CornerRadius(ButtonRadius.toPx())
                 val shift = if (pressed) 0f else lip
                 drawRoundRect(bench.brassShadow, Offset(0f, shift), size, radius)
-                drawRoundRect(bench.brassButton, cornerRadius = radius)
+                drawRoundRect(if (pressed) bench.brassShadow else bench.brassButton, cornerRadius = radius)
                 drawRoundRect(
                     bench.ink,
                     Offset(half, half),
                     Size(size.width - ink, size.height - ink),
-                    CornerRadius(size.height / 2 - half),
+                    CornerRadius(ButtonRadius.toPx() - half),
                     style = Stroke(ink),
                 )
             }.padding(horizontal = 22.dp, vertical = 8.dp),
@@ -156,7 +156,7 @@ fun BrassButton(
     }
 }
 
-/** The secondary button: an outlined pill on the mat. */
+/** The secondary button: an outlined block on the mat. */
 @Composable
 fun BenchOutlinedButton(
     text: String,
@@ -171,9 +171,9 @@ fun BenchOutlinedButton(
         modifier
             .defaultMinSize(minHeight = Bench.ButtonHeight)
             .graphicsLayer { alpha = if (enabled) 1f else DISABLED_ALPHA }
-            .clip(CircleShape)
+            .clip(RoundedCornerShape(ButtonRadius))
             .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .border(InkWidth, color, CircleShape)
+            .border(InkWidth, color, RoundedCornerShape(ButtonRadius))
             .padding(horizontal = 22.dp),
         horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
         verticalAlignment = Alignment.CenterVertically,
@@ -228,15 +228,14 @@ fun HintButton(
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(3.dp),
     ) {
-        Canvas(Modifier.size(width = Bench.HintCoin, height = Bench.HintCoin + HintLip)) {
+        Canvas(Modifier.size(Bench.HintCoin)) {
+            // A flat cobalt tile with a bulb: it darkens while pressed instead of sinking.
             val r = size.width / 2
-            val top = if (pressed) HintLip.toPx() else 0f
-            drawCircle(bench.brassShadow, r, Offset(r, r + HintLip.toPx()))
-            drawCircle(bench.ink, r, Offset(r, r + top))
-            drawCircle(bench.brassButton, r - InkWidth.toPx(), Offset(r, r + top))
-            val groove = r - InkWidth.toPx() * COIN_GROOVE_INSET
-            drawCircle(bench.brassShadow, groove, Offset(r, r + top), style = Stroke(2.dp.toPx()))
-            drawBulb(Offset(r, r + top), size.width * BULB_FRACTION, Color.White, bench.ink)
+            val tile = Size(size.width, size.width)
+            val corner = CornerRadius(ButtonRadius.toPx())
+            drawRoundRect(if (pressed) bench.brassShadow else bench.brassButton, Offset.Zero, tile, corner)
+            drawRoundRect(bench.ink, Offset.Zero, tile, corner, style = Stroke(InkWidth.toPx()))
+            drawBulb(Offset(r, r), size.width * BULB_FRACTION, Color.White, bench.ink)
         }
         Text(label, style = KnackTheme.type.smallBold, color = bench.title)
     }

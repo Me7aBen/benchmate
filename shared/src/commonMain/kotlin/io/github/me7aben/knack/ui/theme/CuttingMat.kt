@@ -10,41 +10,39 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.unit.dp
 
-private val TickEvery = 8.dp
-private val ShortTick = 4.dp
-private val LongTick = 8.dp
+private val Dot = 1.2.dp
+private val MajorDot = 2.dp
 
 /**
- * Draws the cutting mat behind the content: the mat color, a thin grid line every 16 dp, a stronger
- * one every 80 dp and fine ruler ticks along the top edge.
+ * Draws the field notebook behind the content: the page color and a dot every 20 dp, a stronger
+ * one every 100 dp. (The name is kept from the cutting mat it replaced, so callers stay the same.)
  */
 fun Modifier.cuttingMat(colors: BenchColors): Modifier =
     drawBehind {
         drawRect(colors.mat)
-        val line = 1.dp.toPx()
         val minor = Bench.GridMinor.toPx()
-        var i = 1
-        while (i * minor < maxOf(size.width, size.height)) {
-            val color = if (i % Bench.GRID_MAJOR_EVERY == 0) colors.gridMajor else colors.grid
-            val at = i * minor
-            if (at < size.width) drawLine(color, Offset(at, 0f), Offset(at, size.height), line)
-            if (at < size.height) drawLine(color, Offset(0f, at), Offset(size.width, at), line)
-            i++
-        }
-        val step = TickEvery.toPx()
-        val ticksPerMajor = (Bench.GridMinor * Bench.GRID_MAJOR_EVERY / TickEvery).toInt()
-        var t = 0
-        while (t * step < size.width) {
-            val length = if (t % ticksPerMajor == 0) LongTick else ShortTick
-            drawLine(colors.ruler, Offset(t * step, 0f), Offset(t * step, length.toPx()), line)
-            t++
+        val dot = Dot.toPx()
+        val majorDot = MajorDot.toPx()
+        var x = 1
+        while (x * minor < size.width) {
+            var y = 1
+            while (y * minor < size.height) {
+                val major = x % Bench.GRID_MAJOR_EVERY == 0 && y % Bench.GRID_MAJOR_EVERY == 0
+                drawCircle(
+                    if (major) colors.gridMajor else colors.grid,
+                    if (major) majorDot else dot,
+                    Offset(x * minor, y * minor),
+                )
+                y++
+            }
+            x++
         }
     }
 
 /** Start padding of a screen on the mat. */
 val ScreenStart = Bench.Gutter
 
-/** A screen laid on the cutting mat. */
+/** A screen laid on the field notebook. */
 @Composable
 fun CuttingMat(
     modifier: Modifier = Modifier,

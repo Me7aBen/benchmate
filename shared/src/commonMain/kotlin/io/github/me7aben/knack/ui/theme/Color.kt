@@ -6,9 +6,10 @@ import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
-// "The bench is the interface": every screen is a cutting mat seen from above. Objects are drawn
-// with a thick ink outline, brass marks what can be touched or where something goes, and paper is
-// for labels and cards. Feedback colors live apart from the Material roles (see FeedbackColors).
+// The field bench: every screen is a page of a field notebook, dotted and lit by daylight. Objects
+// have a thin pine outline, cobalt (still called brass in code) marks what can be touched or where
+// something goes, and white paper is for labels and cards. Feedback colors live apart from the
+// Material roles (see FeedbackColors).
 
 /** The colors of the bench itself, which Material 3 has no slots for. */
 @Immutable
@@ -58,108 +59,123 @@ data class BenchColors(
     val contact: Color,
 )
 
+/** The night variant of the field bench: deep pine, for dark rooms. */
 internal val SlateBench =
     BenchColors(
-        mat = Color(0xFF3E4A47),
-        grid = Color(0x0FFFFFFF),
-        gridMajor = Color(0x1FFFFFFF),
-        ruler = Color(0x66C9D3D0),
-        ink = Color(0xFF1E2327),
-        brass = Color(0xFFE0A93A),
-        brassButton = Color(0xFFF0B03C),
-        brassShadow = Color(0xFFC98A1E),
-        brassText = Color(0xFF8A5A14),
-        onBrass = Color(0xFF1E2327),
-        paper = Color(0xFFFFFDF6),
-        onPaper = Color(0xFF1E2327),
-        onPaperMuted = Color(0xFF41484D),
-        panel = Color(0xFF2E3735),
-        card = Color(0x47000000),
-        cardLine = Color(0x24FFFFFF),
-        ghostLine = Color(0x8CFFFFFF),
+        mat = Color(0xFF10241F),
+        grid = Color(0x1FFFFFFF),
+        gridMajor = Color(0x33FFFFFF),
+        ruler = Color(0x00000000),
+        ink = Color(0xFF0B1F1A),
+        brass = Color(0xFF8FA8FF),
+        brassButton = Color(0xFF9DB3FF),
+        brassShadow = Color(0xFF6F8BF0),
+        brassText = Color(0xFF1F44B8),
+        onBrass = Color(0xFF0B1F1A),
+        paper = Color(0xFFFFFFFF),
+        onPaper = Color(0xFF10302A),
+        onPaperMuted = Color(0xFF3E5A53),
+        panel = Color(0xFF0B1B17),
+        card = Color(0x33000000),
+        cardLine = Color(0x29FFFFFF),
+        ghostLine = Color(0x99FFFFFF),
         title = Color(0xFFFFFFFF),
-        help = Color(0xFFC9D3D0),
-        reading = Color(0xFFE6ECEA),
+        help = Color(0xFFBFD3CC),
+        reading = Color(0xFFE3EEEA),
         plastic = Color(0xFFE8EEF0),
         contact = Color(0xFFF5C542),
     )
 
-/** The warm, light mat: same objects, paper-colored bench. */
+/**
+ * The field bench, Benchmate's default: a light field-notebook page that reads in sunlight, pine
+ * ink, and cobalt for what can be touched.
+ */
 internal val LightBench =
-    SlateBench.copy(
-        mat = Color(0xFFE6E0D2),
-        grid = Color(0x141E2327),
-        gridMajor = Color(0x241E2327),
-        ruler = Color(0x991E2327),
-        panel = Color(0xFFF4F0E4),
-        card = Color(0x141E2327),
-        cardLine = Color(0x241E2327),
-        ghostLine = Color(0x8C1E2327),
-        title = Color(0xFF1E2327),
-        help = Color(0xFF4A5452),
-        reading = Color(0xFF2A3230),
+    BenchColors(
+        mat = Color(0xFFF2EFE6),
+        grid = Color(0x2410302A),
+        gridMajor = Color(0x3D10302A),
+        ruler = Color(0x00000000),
+        ink = Color(0xFF10302A),
+        brass = Color(0xFF2550D9),
+        brassButton = Color(0xFF2550D9),
+        brassShadow = Color(0xFF1A3BA6),
+        brassText = Color(0xFF1F44B8),
+        onBrass = Color(0xFFFFFFFF),
+        paper = Color(0xFFFFFFFF),
+        onPaper = Color(0xFF10302A),
+        onPaperMuted = Color(0xFF3E5A53),
+        panel = Color(0xFFE6E2D6),
+        card = Color(0x0F10302A),
+        cardLine = Color(0x2E10302A),
+        ghostLine = Color(0xFF10302A),
+        title = Color(0xFF10302A),
+        help = Color(0xFF3E5A53),
+        reading = Color(0xFF1C3B34),
+        plastic = Color(0xFFE8EEF0),
+        contact = Color(0xFFF5C542),
     )
 
 internal val DarkColors: ColorScheme =
     darkColorScheme(
         primary = SlateBench.brassButton,
         onPrimary = SlateBench.onBrass,
-        primaryContainer = Color(0xFF5C4614),
-        onPrimaryContainer = Color(0xFFFFE2AE),
+        primaryContainer = Color(0xFF1F3A8F),
+        onPrimaryContainer = Color(0xFFDDE4FF),
         secondary = SlateBench.help,
         onSecondary = SlateBench.ink,
-        secondaryContainer = Color(0xFF4A5754),
-        onSecondaryContainer = Color(0xFFE4ECE9),
+        secondaryContainer = Color(0xFF24443C),
+        onSecondaryContainer = Color(0xFFDCEDE7),
         tertiary = SlateBench.brass,
         onTertiary = SlateBench.onBrass,
-        tertiaryContainer = Color(0xFF5C4614),
-        onTertiaryContainer = Color(0xFFFFE2AE),
+        tertiaryContainer = Color(0xFF1F3A8F),
+        onTertiaryContainer = Color(0xFFDDE4FF),
         error = Color(0xFFFF8A65),
         onError = SlateBench.ink,
         background = SlateBench.mat,
         onBackground = SlateBench.title,
         surface = SlateBench.mat,
-        onSurface = Color(0xFFF4F6F5),
-        surfaceVariant = Color(0xFF4A5754),
+        onSurface = Color(0xFFF1F6F4),
+        surfaceVariant = Color(0xFF24443C),
         onSurfaceVariant = SlateBench.help,
-        surfaceContainerLowest = Color(0xFF29312F),
+        surfaceContainerLowest = Color(0xFF081612),
         surfaceContainerLow = SlateBench.panel,
-        surfaceContainer = Color(0xFF343E3B),
-        surfaceContainerHigh = Color(0xFF3A4542),
-        surfaceContainerHighest = Color(0xFF465350),
-        outline = Color(0xFF8A9894),
-        outlineVariant = Color(0xFF5A6764),
+        surfaceContainer = Color(0xFF173029),
+        surfaceContainerHigh = Color(0xFF1D3831),
+        surfaceContainerHighest = Color(0xFF26453D),
+        outline = Color(0xFF84A39A),
+        outlineVariant = Color(0xFF3F5F57),
     )
 
 internal val LightColors: ColorScheme =
     lightColorScheme(
-        primary = SlateBench.brassButton,
-        onPrimary = SlateBench.onBrass,
-        primaryContainer = Color(0xFFFFE2AE),
-        onPrimaryContainer = Color(0xFF3A2A00),
-        secondary = Color(0xFF4A5452),
+        primary = LightBench.brassButton,
+        onPrimary = LightBench.onBrass,
+        primaryContainer = Color(0xFFDDE4FF),
+        onPrimaryContainer = Color(0xFF0A2178),
+        secondary = LightBench.help,
         onSecondary = Color(0xFFFFFFFF),
-        secondaryContainer = Color(0xFFDCE3E0),
-        onSecondaryContainer = SlateBench.ink,
-        tertiary = Color(0xFF8A5A14),
+        secondaryContainer = Color(0xFFDCE8E3),
+        onSecondaryContainer = LightBench.ink,
+        tertiary = LightBench.brassText,
         onTertiary = Color(0xFFFFFFFF),
-        tertiaryContainer = Color(0xFFFFDDB3),
-        onTertiaryContainer = Color(0xFF2C1700),
+        tertiaryContainer = Color(0xFFDDE4FF),
+        onTertiaryContainer = Color(0xFF0A2178),
         error = Color(0xFFD9541E),
         onError = Color(0xFFFFFFFF),
         background = LightBench.mat,
-        onBackground = SlateBench.ink,
+        onBackground = LightBench.ink,
         surface = LightBench.mat,
-        onSurface = SlateBench.ink,
-        surfaceVariant = Color(0xFFD6D0C2),
+        onSurface = LightBench.ink,
+        surfaceVariant = Color(0xFFE0DCCF),
         onSurfaceVariant = LightBench.help,
         surfaceContainerLowest = Color(0xFFFFFFFF),
         surfaceContainerLow = LightBench.panel,
-        surfaceContainer = Color(0xFFEDE8DC),
-        surfaceContainerHigh = Color(0xFFE2DCCE),
-        surfaceContainerHighest = Color(0xFFD8D1C2),
-        outline = Color(0xFF6E7774),
-        outlineVariant = Color(0xFFB9B3A6),
+        surfaceContainer = Color(0xFFEAE6DB),
+        surfaceContainerHigh = Color(0xFFE2DED1),
+        surfaceContainerHighest = Color(0xFFD9D4C6),
+        outline = Color(0xFF5E7A72),
+        outlineVariant = Color(0xFFB9C4BF),
     )
 
 /**
@@ -185,10 +201,10 @@ internal val SlateFeedback =
     FeedbackColors(
         correct = Color(0xFF3FA35B),
         onCorrect = Color(0xFFFFFFFF),
-        correctContainer = Color(0xFF2F4A3A),
+        correctContainer = Color(0xFF1C4434),
         onCorrectContainer = Color(0xFFD5F2DD),
         mistake = Color(0xFFFF8A65),
-        onMistake = Color(0xFF1E2327),
+        onMistake = Color(0xFF10302A),
         critical = Color(0xFFC62828),
         onCritical = Color(0xFFFFFFFF),
         criticalContainer = Color(0xFF5A2424),

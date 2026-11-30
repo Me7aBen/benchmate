@@ -102,6 +102,7 @@ class TeacherLiveFlowTest {
                         exportFolder = { File(folder, it) },
                         folder = TeacherKitFolder(File(folder, "kits")),
                         newServer = { server },
+                        shipped = BundledKits.sceneKits,
                     )
                 }
                 waitUntil(timeoutMillis = TIMEOUT_MILLIS) { server.port != 0 }

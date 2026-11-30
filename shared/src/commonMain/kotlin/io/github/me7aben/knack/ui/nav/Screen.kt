@@ -22,6 +22,9 @@ sealed interface Screen {
         val onlyStep: String? = null,
     ) : Screen
 
+    /** Turning the text of a manual into a new practice. */
+    data object Author : Screen
+
     /** The result of a finished practice; [state] is the engine state it ended with. */
     data class Result(
         val kitId: String,

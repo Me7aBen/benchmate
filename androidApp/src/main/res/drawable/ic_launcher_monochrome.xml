@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Benchmate mark for themed icons: one color, the system tints it. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:strokeColor="#FFFFFFFF"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M31,32h30a5,5 0 0 1 5,5v38a5,5 0 0 1 -5,5h-30a5,5 0 0 1 -5,-5v-38a5,5 0 0 1 5,-5zM32,46l3,3l5,-6M32,58l3,3l5,-6M45,46.5h14M45,58.5h14M45,70h10" />
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M72,22Q74,34 86,36Q74,38 72,50Q70,38 58,36Q70,34 72,22Z" />
+</vector>

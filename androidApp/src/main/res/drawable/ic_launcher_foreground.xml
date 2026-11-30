@@ -1,0 +1,37 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Benchmate launcher mark: a procedure card being checked off, and the sun that powers the off-grid bench. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- The card. -->
+    <path
+        android:fillColor="#FFFDF6"
+        android:strokeColor="#10302A"
+        android:strokeWidth="3"
+        android:pathData="M31,32h30a5,5 0 0 1 5,5v38a5,5 0 0 1 -5,5h-30a5,5 0 0 1 -5,-5v-38a5,5 0 0 1 5,-5z" />
+    <!-- Two steps done, one to go. -->
+    <path
+        android:strokeColor="#2550D9"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round"
+        android:pathData="M32,46l3,3l5,-6M32,58l3,3l5,-6" />
+    <path
+        android:strokeColor="#10302A"
+        android:strokeWidth="2"
+        android:pathData="M32.5,66.5h7v7h-7z" />
+    <path
+        android:strokeColor="#3E5A53"
+        android:strokeWidth="3"
+        android:strokeLineCap="round"
+        android:pathData="M45,46.5h14M45,58.5h14M45,70h10" />
+    <!-- The sun spark. -->
+    <path
+        android:fillColor="#FFC531"
+        android:strokeColor="#10302A"
+        android:strokeWidth="2.5"
+        android:strokeLineJoin="round"
+        android:pathData="M72,22Q74,34 86,36Q74,38 72,50Q70,38 58,36Q70,34 72,22Z" />
+</vector>

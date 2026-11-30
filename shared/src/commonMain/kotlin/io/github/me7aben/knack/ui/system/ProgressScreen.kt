@@ -187,7 +187,7 @@ private fun Streak(
                             .background(if (done) bench.brassButton else bench.title.copy(alpha = 0.08f), shape)
                             .border(2.dp, if (done) bench.ink else bench.cardLine, shape)
                             .padding(horizontal = 10.dp, vertical = 11.dp),
-                    ) { if (done) drawCheck(bench.ink) else drawCircle(bench.title, 1.5.dp.toPx()) }
+                    ) { if (done) drawCheck(bench.onBrass) else drawCircle(bench.title, 1.5.dp.toPx()) }
                     Text(stringResource(Weekdays[i]), style = KnackTheme.type.small, color = bench.help)
                 }
             }

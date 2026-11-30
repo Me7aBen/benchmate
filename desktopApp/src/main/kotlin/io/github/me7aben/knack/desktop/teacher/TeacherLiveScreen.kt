@@ -21,6 +21,7 @@ import io.github.me7aben.knack.live.TeacherKit
 import io.github.me7aben.knack.model.Procedure
 import io.github.me7aben.knack.results.ClassSummary
 import io.github.me7aben.knack.scoring.GradeScale
+import io.github.me7aben.knack.ui.kit.BundledKit
 import io.github.me7aben.knack.ui.kit.BundledKits
 import io.github.me7aben.knack.ui.kit.KitState
 import io.github.me7aben.knack.ui.live.BenchProgress
@@ -49,6 +50,7 @@ fun TeacherLiveScreen(
     exportFolder: (String) -> File = { ClassExport.defaultFolder(it) },
     folder: TeacherKitFolder = remember { TeacherKitFolder() },
     newServer: (catalog: () -> List<TeacherKit>) -> LiveServer = { LiveServer(catalog = it) },
+    shipped: List<BundledKit> = BundledKits.all,
 ) {
     val own by folder.kits.collectAsState()
     val server = remember { newServer { folder.kits.value } }
@@ -68,7 +70,7 @@ fun TeacherLiveScreen(
     }
     LaunchedEffect(Unit) {
         bundled =
-            BundledKits.all
+            shipped
                 .map { BundledKits.load(it) }
                 .filterIsInstance<KitState.Ready>()
                 .map { it.procedure }

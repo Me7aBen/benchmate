@@ -17,10 +17,13 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.authoring.AuthoredLibrary
+import io.github.me7aben.knack.authoring.LocalProcedureAuthor
 import io.github.me7aben.knack.engine.Mode
 import io.github.me7aben.knack.history.AttemptHistory
 import io.github.me7aben.knack.history.KitShelf
 import io.github.me7aben.knack.history.ProgressSummary
+import io.github.me7aben.knack.history.SavedKit
 import io.github.me7aben.knack.history.StreakNote
 import io.github.me7aben.knack.history.localNow
 import io.github.me7aben.knack.history.rememberAttemptHistory
@@ -42,12 +45,14 @@ import io.github.me7aben.knack.resources.nav_practice
 import io.github.me7aben.knack.resources.nav_progress
 import io.github.me7aben.knack.resources.nav_settings
 import io.github.me7aben.knack.results.ResultRecord
+import io.github.me7aben.knack.ui.authoring.AuthoringScreen
 import io.github.me7aben.knack.ui.buddy.BuddyState
 import io.github.me7aben.knack.ui.buddy.Mood
 import io.github.me7aben.knack.ui.catalog.CatalogScreen
 import io.github.me7aben.knack.ui.feedback.ProvideFeedback
 import io.github.me7aben.knack.ui.feedback.SoundToggle
 import io.github.me7aben.knack.ui.feedback.rememberSoundMuted
+import io.github.me7aben.knack.ui.kit.BundledKit
 import io.github.me7aben.knack.ui.kit.BundledKits
 import io.github.me7aben.knack.ui.kit.KitState
 import io.github.me7aben.knack.ui.kit.isFromTeacher
@@ -66,6 +71,7 @@ import io.github.me7aben.knack.ui.system.SettingsScreen
 import io.github.me7aben.knack.ui.theme.BenchNavBar
 import io.github.me7aben.knack.ui.theme.KnackTheme
 import io.github.me7aben.knack.ui.theme.NavItem
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -78,12 +84,13 @@ private const val LOCAL_LEARNER = ""
 /**
  * Root composable shared by every platform: the bundled kits, the back stack and the screens.
  * [history] is where finished attempts go and [shelf] where kits from a teacher are kept; the
- * device's own database unless a test passes others.
+ * device's own database unless a test passes others. [bundled] are the kits shipped with the app.
  */
 @Composable
 fun App(
     history: AttemptHistory = rememberAttemptHistory(),
     shelf: KitShelf = rememberKitShelf(),
+    bundled: List<BundledKit> = BundledKits.all,
 ) {
     val (soundMuted, setSoundMuted) = rememberSoundMuted()
     val backStack = remember { BackStack() }
@@ -91,7 +98,8 @@ fun App(
     val appScope = rememberCoroutineScope()
     // Kept for this run only; nothing in the app stores settings yet.
     var settings by remember { mutableStateOf(AppSettings()) }
-    val kits = rememberKits(shelf)
+    val fresh = remember { mutableStateOf<KitState.Ready?>(null) }
+    val kits = rememberKits(bundled, shelf, fresh.value)
     val ready = kits.orEmpty().filterIsInstance<KitState.Ready>()
     // The live class outlives the screens: joining in the catalog stays joined during a practice.
     val liveClient = remember(appScope) { LiveClient(appScope) }
@@ -142,6 +150,7 @@ fun App(
                     }
                 }
                 is Screen.Result -> ResultRoute(screen, settings.gradeScale, backStack)
+                Screen.Author -> AuthorRoute(shelf, appScope, backStack, fresh)
             }
         }
     }
@@ -176,6 +185,7 @@ private fun Home(
                     onPractice = { backStack.push(Screen.Practice(it.id, Mode.Practice)) },
                     onExam = { backStack.push(Screen.Practice(it.id, Mode.Exam)) },
                     onJoinLive = { showLive = !showLive },
+                    onCreate = LocalProcedureAuthor.current?.let { { backStack.push(Screen.Author) } },
                     modifier = screen,
                     showBuddy = settings.showCharacter,
                     barAction = { SoundToggle(soundMuted, setSoundMuted) },
@@ -241,14 +251,19 @@ private fun ProgressTab(
  * ones from teachers in [shelf]. A bundled id always wins.
  */
 @Composable
-private fun rememberKits(shelf: KitShelf): List<KitState>? {
+private fun rememberKits(
+    shipped: List<BundledKit>,
+    shelf: KitShelf,
+    fresh: KitState.Ready?,
+): List<KitState>? {
     var bundled by remember { mutableStateOf<List<KitState>?>(null) }
-    LaunchedEffect(Unit) { bundled = BundledKits.all.map { BundledKits.load(it) } }
+    LaunchedEffect(shipped) { bundled = shipped.map { BundledKits.load(it) } }
     val saved by shelf.kits.collectAsState(initial = emptyList())
-    return remember(bundled, saved) {
+    return remember(bundled, saved, fresh) {
         bundled?.let { own ->
-            own +
-                saved.filter { s -> own.none { it.kit.id == s.procedureId } }.map { it.toKitState() }
+            val shelved = saved.filter { s -> own.none { it.kit.id == s.procedureId } }.map { it.toKitState() }
+            // A practice just written from a manual shows at once, before the database hands it back.
+            own + shelved + listOfNotNull(fresh?.takeIf { new -> shelved.none { it.kit.id == new.kit.id } })
         }
     }
 }
@@ -341,5 +356,34 @@ private fun SettingsTab(
         },
         onTeacherKits = onTeacherKits,
         modifier = modifier,
+    )
+}
+
+/**
+ * Turning a manual into a practice. The new practice goes on the same shelf as the teacher's kits, so
+ * it opens offline later; [fresh] keeps it practicable until the shelf's database hands it back.
+ */
+@Composable
+private fun AuthorRoute(
+    shelf: KitShelf,
+    appScope: CoroutineScope,
+    backStack: BackStack,
+    fresh: MutableState<KitState.Ready?>,
+) {
+    val author = LocalProcedureAuthor.current
+    if (author == null) {
+        LaunchedEffect(Unit) { backStack.reset() }
+        return
+    }
+    AuthoringScreen(
+        author,
+        onPractice = { procedure ->
+            val saved = SavedKit(procedure.id, AuthoredLibrary.encode(procedure))
+            val kit = saved.toKitState() as KitState.Ready
+            fresh.value = kit
+            appScope.launch { shelf.save(saved, localNow().epochMillis) }
+            backStack.replaceTop(Screen.Practice(kit.kit.id, Mode.Practice))
+        },
+        onClose = { backStack.pop() },
     )
 }

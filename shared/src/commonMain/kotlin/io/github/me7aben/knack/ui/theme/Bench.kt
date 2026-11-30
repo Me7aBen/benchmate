@@ -14,14 +14,14 @@ object Bench {
     val BarHeight = 48.dp
 
     /** Corner of the top bar's square buttons. */
-    val BarButtonRadius = 14.dp
+    val BarButtonRadius = 10.dp
 
     /** Gap between the top bar and a title under it. */
     val TitleGap = 14.dp
 
     /** Corner, outline and padding of a dark card on the mat. */
-    val CardRadius = 16.dp
-    val CardOutline = 2.dp
+    val CardRadius = 10.dp
+    val CardOutline = 1.5.dp
     val CardPaddingX = 16.dp
     val CardPaddingY = 14.dp
 
@@ -29,17 +29,17 @@ object Bench {
     val CardGap = 14.dp
 
     /** Corner of a paper card (rows, answers, tags). */
-    val PaperRadius = 14.dp
+    val PaperRadius = 8.dp
 
     /** The ink outline around paper, buttons and drawn objects. */
-    val Ink = 3.dp
+    val Ink = 2.dp
 
-    /** The hard shadow under paper. */
-    val PaperShadow = 4.dp
+    /** The shadow under paper: none, the field bench is flat. */
+    val PaperShadow = 0.dp
 
-    /** The main button and its lip. */
+    /** The main button and its lip (none: buttons are flat). */
     val ButtonHeight = 64.dp
-    val ButtonLip = 5.dp
+    val ButtonLip = 0.dp
 
     /** A paper row you tap (checklist item, answer). */
     val RowHeight = 64.dp
@@ -68,12 +68,12 @@ object Bench {
     val PillGap = 6.dp
 
     /** The badge for a critical step. */
-    val BadgeRadius = 8.dp
+    val BadgeRadius = 4.dp
 
     /** The bottom bar of the tabs. */
     val NavHeight = 72.dp
 
-    /** Grid squares of the mat: a thin line every 16 dp, a stronger one every 80 dp. */
-    val GridMinor = 16.dp
+    /** Dots of the field notebook: one every 20 dp, a stronger one every 100 dp. */
+    val GridMinor = 20.dp
     const val GRID_MAJOR_EVERY = 5
 }

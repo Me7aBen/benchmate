@@ -105,7 +105,7 @@ private fun Header(
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         BuddyBadge()
-        Text("Knack sandbox", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
+        Text("Benchmate sandbox", style = MaterialTheme.typography.headlineMedium, modifier = Modifier.weight(1f))
         SoundToggle(muted, onMutedChange, Modifier.testTag("sound"))
         Text("Dark", style = MaterialTheme.typography.labelLarge)
         Switch(checked = dark, onCheckedChange = onDarkChange, modifier = Modifier.testTag("dark"))

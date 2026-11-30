@@ -67,7 +67,7 @@ private const val BADGE_OUTLINE = 2.5f
 private const val NEXT_RING = 30f
 private const val NEXT_RING_WIDTH = 4f
 private const val ZONE_OUTLINE_ALPHA = 0.35f
-private val FlowColor = Color(0xFFF0B03C)
+private val FlowColor = Color(0xFF2550D9)
 
 /**
  * Following the current on the finished breadboard: tap the stops in order. A legend under the

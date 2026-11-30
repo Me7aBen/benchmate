@@ -52,9 +52,9 @@ class TouchTargetTest {
             setContent { App() }
             waitUntil(
                 timeoutMillis = 10_000,
-            ) { onAllNodes(hasTestTag("kit-rj45-t568b")).fetchSemanticsNodes().isNotEmpty() }
+            ) { onAllNodes(hasTestTag("kit-solar-battery-check")).fetchSemanticsNodes().isNotEmpty() }
             assertTargets("catalog")
-            onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("kit-rj45-t568b")))[0].performClick()
+            onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag("kit-solar-battery-check")))[0].performClick()
             waitUntil(
                 timeoutMillis = 10_000,
             ) { onAllNodes(hasTestTag("step-close")).fetchSemanticsNodes().isNotEmpty() }

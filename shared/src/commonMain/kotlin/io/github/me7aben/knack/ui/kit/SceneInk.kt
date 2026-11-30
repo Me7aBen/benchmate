@@ -4,15 +4,15 @@ import androidx.compose.ui.graphics.Color
 
 /** Colors of the bench scenes, from the bench direction's tokens. */
 internal object SceneInk {
-    val Ink = Color(0xFF1E2327)
+    val Ink = Color(0xFF10302A)
     val PlugBody = Color(0xFFE8EEF0)
     val PlugShine = Color(0xFFF7FAFB)
     val PlugLatch = Color(0xFFDDE5E8)
     val Contact = Color(0xFFF5C542)
-    val Brass = Color(0xFFE0A93A)
-    val BrassButton = Color(0xFFF0B03C)
-    val BrassGlow = Color(0x66F0B03C)
-    val BrassDeep = Color(0xFFC98A1E)
+    val Brass = Color(0xFF2550D9)
+    val BrassButton = Color(0xFF2550D9)
+    val BrassGlow = Color(0x662550D9)
+    val BrassDeep = Color(0xFF1A3BA6)
     val EmptySlot = Color(0xFFA7B1AE)
     val Mistake = Color(0xFFFF8A65)
     val MistakeFill = Color(0xFFFFF3E0)

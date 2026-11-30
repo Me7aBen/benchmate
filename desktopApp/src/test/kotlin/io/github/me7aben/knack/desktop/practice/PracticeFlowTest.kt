@@ -122,7 +122,7 @@ class PracticeFlowTest {
     @Test
     fun afterACriticalErrorTheButtonPracticesThatStepAlone() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(EXAM).performClick()
             onStep("gather")
@@ -158,7 +158,7 @@ class PracticeFlowTest {
     @Test
     fun examFromCatalogToResultAndBack() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             save("flow-01-catalog.png")
             kitButton(EXAM).performClick()
@@ -214,7 +214,7 @@ class PracticeFlowTest {
     @Test
     fun practiceShowsTheHintAndStaysOnAWrongStep() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
 
@@ -239,7 +239,7 @@ class PracticeFlowTest {
     @Test
     fun theBuddysMessageFloatsWithoutMovingTheFooter() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
             onStep("gather")
@@ -285,7 +285,7 @@ class PracticeFlowTest {
     @Test
     fun onlyContinueMovesOnAfterARightAnswer() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
             onStep("gather")
@@ -304,7 +304,7 @@ class PracticeFlowTest {
     @Test
     fun anExamPanelNeverRevealsRightOrWrong() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(EXAM).performClick()
             onStep("gather")
@@ -330,7 +330,7 @@ class PracticeFlowTest {
     @Test
     fun theGradeScaleIsASetting() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             onNodeWithTag("nav-Settings").performClick()
             onNodeWithTag("settings-grade-scale").assertIsDisplayed()

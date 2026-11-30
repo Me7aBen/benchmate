@@ -1,8 +1,10 @@
 package io.github.me7aben.knack.ui.live
 
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -50,7 +52,15 @@ fun ClassControls(
             )
         }
         if (kits.isNotEmpty() && selected != null) {
-            BenchSegmented(kits.map { it.procedureId to it.title }, selected, onSelect, Modifier.testTag("class-kits"))
+            // Many kits do not fit in one row: the row scrolls so the start buttons stay on screen.
+            Row(Modifier.horizontalScroll(rememberScrollState())) {
+                BenchSegmented(
+                    kits.map { it.procedureId to it.title },
+                    selected,
+                    onSelect,
+                    Modifier.testTag("class-kits"),
+                )
+            }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BenchOutlinedButton(

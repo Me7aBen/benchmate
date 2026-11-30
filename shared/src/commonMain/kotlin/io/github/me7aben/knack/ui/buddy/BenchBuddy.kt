@@ -31,7 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.me7aben.knack.ui.feedback.Feedback
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
-import io.github.me7aben.knack.ui.theme.atkinsonHyperlegible
+import io.github.me7aben.knack.ui.theme.dmSans
 import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.sin
@@ -155,7 +155,7 @@ private fun rememberBlink(): State<Float> {
 @Composable
 private fun rememberBellyText(belly: BellyGlyph?): TextLayoutResult? {
     val measurer = rememberTextMeasurer()
-    val family = atkinsonHyperlegible()
+    val family = dmSans()
     return remember(belly, family) {
         (belly as? BellyGlyph.Sign)?.let {
             measurer.measure(

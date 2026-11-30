@@ -50,7 +50,7 @@ fun main() =
         var editorOpen by remember { mutableStateOf(System.getenv(OPEN_EDITOR_ENV) == "1") }
         // One folder for both windows: a kit saved in the editor is offered by the room right away.
         val folder = remember { TeacherKitFolder() }
-        Window(onCloseRequest = ::exitApplication, title = "Knack") {
+        Window(onCloseRequest = ::exitApplication, title = "Benchmate") {
             TeacherMenu(roomOpen, { roomOpen = it }, editorOpen, { editorOpen = it })
             App()
         }

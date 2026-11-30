@@ -5,9 +5,9 @@ package io.github.me7aben.knack.ui.buddy
 import androidx.compose.runtime.Immutable
 
 /**
- * Every number that draws the buddy, in a 240 x 230 design box. The buddy is one soft mass with
- * no mouth: an emotion is where the mass goes (the flippers are lobes of the same body that slide
- * around it), how the body squashes or dents, and how the eye rings are cut. Because everything is
+ * Every number that draws the buddy, in a 240 x 230 design box. The buddy is a small solar lantern
+ * with no mouth: an emotion is where its arms go (they sit where the lobes are), how the box squashes,
+ * dents or leans, and how far the lids close over the glowing eyes. Because everything is
  * a number, two shapes blend into each other with a spring.
  *
  * @property rx half width of the body.

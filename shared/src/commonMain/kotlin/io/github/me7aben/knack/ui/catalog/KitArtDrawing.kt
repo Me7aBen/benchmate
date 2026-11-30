@@ -123,6 +123,68 @@ internal fun DrawScope.drawToolboxArt(bench: BenchColors) {
     )
 }
 
+/** A digital multimeter with its two leads. */
+internal fun DrawScope.drawMultimeterArt(bench: BenchColors) {
+    val ink = InkWidth.toPx()
+    val h = size.height * 0.84f
+    val w = h * 0.62f
+    val left = center.x - w * 0.9f
+    val top = size.height * 0.08f
+    val corner = CornerRadius(8.dp.toPx())
+    drawRoundRect(Color(0xFFF2B33D), Offset(left, top), Size(w, h), corner)
+    drawRoundRect(
+        Color(0xFF2B3A55),
+        Offset(left + w * 0.14f, top + h * 0.1f),
+        Size(w * 0.72f, h * 0.26f),
+        CornerRadius(3.dp.toPx()),
+    )
+    drawRect(Color(0xFFB8E6C9), Offset(left + w * 0.24f, top + h * 0.17f), Size(w * 0.52f, h * 0.12f))
+    val dial = Offset(left + w / 2, top + h * 0.6f)
+    drawCircle(Color(0xFF3A4246), w * 0.22f, dial)
+    drawLine(bench.paper, dial, dial + Offset(w * 0.12f, -w * 0.12f), ink)
+    drawCircle(bench.ink, w * 0.22f, dial, style = Stroke(ink * 0.8f))
+    drawRoundRect(bench.ink, Offset(left, top), Size(w, h), corner, style = Stroke(ink))
+    val jacks = top + h * 0.9f
+    drawLine(Color(0xFFD32F2F), Offset(left + w * 0.7f, jacks), Offset(left + w * 1.7f, top + h * 0.35f), ink * 1.3f)
+    drawLine(Color(0xFF2B3035), Offset(left + w * 0.3f, jacks), Offset(left + w * 1.9f, top + h * 0.75f), ink * 1.3f)
+}
+
+/** A solar panel under the sun. */
+internal fun DrawScope.drawSolarArt(bench: BenchColors) {
+    val ink = InkWidth.toPx()
+    val h = size.height * 0.58f
+    val w = h * 1.7f
+    val left = center.x - w * 0.62f
+    val top = size.height * 0.34f
+    val sun = Offset(left + w * 1.05f, size.height * 0.24f)
+    drawCircle(Color(0xFFF2B33D), size.height * 0.15f, sun)
+    drawCircle(bench.ink, size.height * 0.15f, sun, style = Stroke(ink * 0.8f))
+    drawRoundRect(Color(0xFF2E4C8C), Offset(left, top), Size(w, h), CornerRadius(4.dp.toPx()))
+    for (i in 1 until 4) {
+        val x = left + w * i / 4
+        drawLine(Color(0xFF8FB2EE), Offset(x, top), Offset(x, top + h), ink * 0.5f)
+    }
+    drawLine(Color(0xFF8FB2EE), Offset(left, top + h / 2), Offset(left + w, top + h / 2), ink * 0.5f)
+    drawRoundRect(bench.ink, Offset(left, top), Size(w, h), CornerRadius(4.dp.toPx()), style = Stroke(ink))
+}
+
+/** A bicycle wheel with its valve. */
+internal fun DrawScope.drawWheelArt(bench: BenchColors) {
+    val ink = InkWidth.toPx()
+    val r = size.height * 0.44f
+    val hub = Offset(center.x, size.height / 2)
+    drawCircle(Color(0xFF2B3035), r, hub)
+    drawCircle(Color(0xFFE8EEF0), r * 0.78f, hub)
+    for (i in 0 until 8) {
+        val a = i * kotlin.math.PI.toFloat() / 4
+        drawLine(Color(0xFF8A95B3), hub, hub + Offset(kotlin.math.cos(a), kotlin.math.sin(a)) * (r * 0.78f), ink * 0.4f)
+    }
+    drawCircle(bench.ink, r * 0.12f, hub)
+    drawCircle(bench.ink, r, hub, style = Stroke(ink))
+    drawCircle(bench.ink, r * 0.78f, hub, style = Stroke(ink * 0.6f))
+    drawRect(bench.contact, Offset(hub.x - r * 0.06f, hub.y + r * 0.62f), Size(r * 0.12f, r * 0.2f))
+}
+
 /** A tiny QR-like square: the sign for "scan or type the teacher's code". */
 internal fun DrawScope.drawQrGlyph(color: Color) {
     val s = size.minDimension

@@ -9,26 +9,26 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.unit.dp
 
-private val LocalFeedbackColors = staticCompositionLocalOf { SlateFeedback }
-private val LocalBenchColors = staticCompositionLocalOf { SlateBench }
+private val LocalFeedbackColors = staticCompositionLocalOf { LightFeedback }
+private val LocalBenchColors = staticCompositionLocalOf { LightBench }
 private val LocalBenchType = staticCompositionLocalOf<BenchType> { error("KnackTheme is missing") }
 
 private val BenchShapes =
     Shapes(
-        extraSmall = RoundedCornerShape(6.dp),
-        small = RoundedCornerShape(10.dp),
+        extraSmall = RoundedCornerShape(4.dp),
+        small = RoundedCornerShape(6.dp),
         medium = RoundedCornerShape(Bench.PaperRadius),
         large = RoundedCornerShape(Bench.CardRadius),
-        extraLarge = RoundedCornerShape(28.dp),
+        extraLarge = RoundedCornerShape(14.dp),
     )
 
 /**
- * Knack's theme: Material 3 on top of the bench. [darkTheme] picks the slate cutting mat (the
- * default, chosen for the app) or the warm light mat.
+ * Benchmate's theme: Material 3 on top of the field bench. [darkTheme] picks the pine night bench;
+ * the default is the light field notebook, which reads in sunlight.
  */
 @Composable
 fun KnackTheme(
-    darkTheme: Boolean = true,
+    darkTheme: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val type = benchType()

@@ -70,6 +70,7 @@ fun PracticeScreen(
     val buddy by rememberBuddyState(feedback)
     val procedure = session.procedure
     val header = stepHeader(session, step, language)
+    val coached = rememberCoachHint(session, step, language)
     PracticeStepFrame(
         header = header,
         buddy = buddy,
@@ -86,7 +87,7 @@ fun PracticeScreen(
         footer = { StepFooter(session, step) },
         speech = step.hint?.takeIf { session.state.hintVisible }?.forLanguage(language),
         overlay =
-            panelTextFor(session, step, language)?.let { text ->
+            panelTextFor(session, step, language, coached)?.let { text ->
                 {
                     FeedbackPanel(text, session::continueAfterFeedback, Modifier.align(Alignment.BottomCenter))
                 }
