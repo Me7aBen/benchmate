@@ -93,6 +93,8 @@ class ProcedureValidatorTest {
                 correctOrder = eightItems.map { it.id },
             )
         assertEquals(emptyList(), errorsFor(plug, Fixtures.hold.copy(scene = Scenes.CRIMPER)))
+        assertEquals(emptyList(), errorsFor(Fixtures.setValue.copy(scene = Scenes.CABLE_STRIP)))
+        assertEquals(emptyList(), errorsFor(Fixtures.setValue.copy(scene = Scenes.CABLE_TRIM)))
     }
 
     @Test
@@ -108,6 +110,11 @@ class ProcedureValidatorTest {
             "hold",
             errorsFor(Fixtures.hold.copy(scene = Scenes.RJ45_PLUG)),
             "an order scene on a hold step",
+        )
+        assertOneErrorOn(
+            Fixtures.setValue.id,
+            errorsFor(Fixtures.setValue.copy(scene = Scenes.CRIMPER)),
+            "a hold scene on a set-value step",
         )
     }
 

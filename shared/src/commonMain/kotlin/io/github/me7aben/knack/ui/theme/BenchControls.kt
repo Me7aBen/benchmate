@@ -22,10 +22,10 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
@@ -105,7 +105,7 @@ data class NavItem<T>(
     val label: String,
 )
 
-/** The bottom bar of the phone screens: plain words, the current one in brass. */
+/** The bottom bar of the phone screens: a strip of paper with plain words, the current one in cobalt. */
 @Composable
 fun <T> BenchNavBar(
     items: List<NavItem<T>>,
@@ -118,7 +118,8 @@ fun <T> BenchNavBar(
         modifier
             .fillMaxWidth()
             .heightIn(min = Bench.NavHeight)
-            .background(NavBackground),
+            .background(bench.paper)
+            .drawBehind { drawLine(bench.cardLine, Offset.Zero, Offset(size.width, 0f), NavLine.toPx()) },
         horizontalArrangement = Arrangement.SpaceAround,
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -136,11 +137,11 @@ fun <T> BenchNavBar(
                 Text(
                     item.label,
                     style = KnackTheme.type.smallBold,
-                    color = if (on) bench.brassButton else bench.help,
+                    color = if (on) bench.brassText else bench.help,
                 )
             }
         }
     }
 }
 
-private val NavBackground = Color(0xBF0A0E0D)
+private val NavLine = 1.5.dp

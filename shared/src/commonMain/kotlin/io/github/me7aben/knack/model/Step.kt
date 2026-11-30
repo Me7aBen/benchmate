@@ -90,6 +90,8 @@ sealed interface Step {
         override val hint: LocalizedText? = null,
         override val critical: Boolean = false,
         override val image: String? = null,
+        /** How it is shown: a dial when null, or a drawn scene such as a cable on a ruler. */
+        val scene: String? = null,
     ) : Step
 
     /** Press and hold while a gauge fills; release inside the window (fractions 0..1 of the gauge). */

@@ -13,7 +13,7 @@ fun main() =
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "Knack sandbox",
+            title = "Benchmate sandbox",
             state = rememberWindowState(width = 1480.dp, height = 940.dp),
         ) {
             Sandbox()

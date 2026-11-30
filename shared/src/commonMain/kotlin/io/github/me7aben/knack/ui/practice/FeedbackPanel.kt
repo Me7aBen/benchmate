@@ -57,13 +57,17 @@ private const val DOT_RADIUS = 0.14f
 /** The look of a feedback panel: which tone, and what it says. */
 enum class PanelTone { Correct, Mistake, Critical, Neutral, Done }
 
-/** What a feedback panel says: a short [title], an optional [body] and the button's [action]. */
+/**
+ * What a feedback panel says: a short [title], an optional [body], the button's [action] and an
+ * optional [badge] over the body (where a coach hint was written).
+ */
 @Immutable
 data class PanelText(
     val tone: PanelTone,
     val title: String,
     val body: String?,
     val action: String?,
+    val badge: String? = null,
 )
 
 /**
@@ -130,6 +134,14 @@ private fun PanelCard(
                     modifier = Modifier.testTag("feedback-title"),
                 )
             }
+        }
+        text.badge?.let {
+            Text(
+                it,
+                style = KnackTheme.type.help,
+                color = colors.accent,
+                modifier = Modifier.testTag("feedback-badge"),
+            )
         }
         text.body?.let {
             Text(

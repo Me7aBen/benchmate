@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name">Knack</string>
+    <string name="app_name">Benchmate</string>
     <string name="app_tagline">Practica procedimientos técnicos, paso a paso.</string>
     <string name="order_move_up">Subir</string>
     <string name="order_move_down">Bajar</string>
@@ -36,9 +36,10 @@
     <string name="live_ping_all">Probar con todos</string>
     <string name="live_menu_teacher">Docente</string>
     <string name="live_menu_room">Clase en vivo</string>
-    <string name="live_window_title">Knack · Clase en vivo</string>
-    <string name="catalog_title">¿Qué practicamos hoy?</string>
-    <string name="catalog_kits">Prácticas</string>
+    <string name="live_window_title">Benchmate · Clase en vivo</string>
+    <string name="catalog_title">Tu taller de bolsillo</string>
+    <string name="catalog_kits">Prácticas de taller</string>
+    <string name="catalog_offline_badge">Funciona sin internet</string>
     <string name="catalog_empty">Todavía no hay prácticas. Importa una para empezar.</string>
     <string name="catalog_offline">Funciona sin internet. Sin cuenta. Tus intentos se quedan en este dispositivo.</string>
     <string name="catalog_join">Unirse a una clase en vivo</string>
@@ -104,8 +105,8 @@
     <string name="settings_sound">Sonido</string>
     <string name="settings_vibration">Vibración</string>
     <string name="settings_reminder">Recordatorio diario</string>
-    <string name="settings_import">Importar una práctica</string>
-    <string name="settings_import_hint">Archivo .zip del docente</string>
+    <string name="settings_import">Kits del docente</string>
+    <string name="settings_import_hint">Llegan al unirte a su clase en vivo</string>
     <string name="settings_character">Personaje</string>
     <string name="settings_offline">Funciona sin internet. Sin cuenta. Tus intentos se quedan en este dispositivo.</string>
     <string name="first_title">Practica procedimientos reales</string>
@@ -236,4 +237,79 @@
     <string name="trace_stop_resistor">Resistencia</string>
     <string name="trace_stop_led">LED</string>
     <string name="trace_stop_minus">Vuelta al −</string>
+    <string name="room_started">Empezó la práctica: %1$s</string>
+    <string name="room_started_exam">Empezó el examen: %1$s</string>
+    <string name="room_finished">%1$s terminó · %2$s</string>
+    <string name="room_finished_critical">%1$s terminó con un error crítico</string>
+    <string name="bench_working">%1$d/%2$d pasos · errores: %3$d</string>
+    <string name="bench_finished">Terminó · %1$s</string>
+    <string name="bench_critical">Error crítico</string>
+    <string name="class_end">Cerrar la clase</string>
+    <string name="class_now">En práctica: %1$s</string>
+    <string name="class_now_exam">En examen: %1$s</string>
+    <string name="class_results">%1$d terminaron</string>
+    <string name="class_start_practice">Iniciar práctica</string>
+    <string name="class_start_exam">Iniciar examen</string>
+    <string name="class_errors_at">%1$d · paso %2$d</string>
+    <string name="class_mistake_title">Paso %1$d · %2$s</string>
+    <string name="class_mistake_detail">%1$d de %2$d estudiantes se equivocaron aquí.</string>
+    <string name="class_room">sala %1$s</string>
+    <string name="class_exported">Guardado en %1$s</string>
+    <string name="class_export_failed">No se pudieron guardar los archivos: %1$s</string>
+    <plurals name="buddy_streak_keep">
+        <item quantity="one">Llevas 1 día. ¡Practica hoy para seguir!</item>
+        <item quantity="other">Llevas %1$d días. ¡Practica hoy para no perderla!</item>
+    </plurals>
+    <plurals name="buddy_streak_done">
+        <item quantity="one">¡Primer día de tu racha! Hasta mañana.</item>
+        <item quantity="other">¡%1$d días seguidos! Hasta mañana.</item>
+    </plurals>
+    <string name="buddy_streak_start">Termina un kit hoy y empieza tu racha.</string>
+    <string name="buddy_streak_restart">Hoy empieza otra racha: basta un kit.</string>
+    <plurals name="catalog_streak_short">
+        <item quantity="one">%1$d día</item>
+        <item quantity="other">%1$d días</item>
+    </plurals>
+    <string name="catalog_from_teacher">Del docente</string>
+    <string name="editor_title">Editor de kits</string>
+    <string name="editor_help">Cada kit es un procedure.json. Los kits guardados se ofrecen a los teléfonos en la clase en vivo.</string>
+    <string name="editor_new">Nuevo kit</string>
+    <string name="editor_save">Guardar</string>
+    <string name="editor_kits">Tus kits</string>
+    <string name="editor_no_kits">Aún no hay kits. Empieza con «Nuevo kit».</string>
+    <string name="editor_menu">Editor de kits</string>
+    <string name="editor_window">Benchmate · Editor de kits</string>
+    <string name="editor_saved">Guardado en %1$s. Los teléfonos lo reciben al unirse a la clase en vivo.</string>
+    <string name="editor_save_failed">No se pudo guardar: %1$s</string>
+    <plurals name="editor_ready">
+        <item quantity="one">Listo para compartir: %1$d paso</item>
+        <item quantity="other">Listo para compartir: %1$d pasos</item>
+    </plurals>
+    <plurals name="editor_problems">
+        <item quantity="one">%1$d problema por corregir</item>
+        <item quantity="other">%1$d problemas por corregir</item>
+    </plurals>
+    <string name="coach_on_device">Coach en este teléfono · Gemini Nano</string>
+    <string name="coach_cloud">Coach en la nube · Gemini</string>
+    <string name="author_entry">Crear una práctica desde un manual</string>
+    <string name="author_title">Nueva práctica desde un manual</string>
+    <string name="author_intro">Pega los pasos de un procedimiento de un manual. Benchmate los convierte en una práctica interactiva que revisas antes de que la usen tus aprendices.</string>
+    <string name="author_paste_label">Texto del manual</string>
+    <string name="author_generate">Crear práctica</string>
+    <string name="author_generating">Escribiendo la práctica con Gemini en la nube…</string>
+    <string name="author_failed">No se pudo escribir la práctica. Revisa la conexión y vuelve a intentarlo.</string>
+    <string name="author_practice">Practicar ahora</string>
+    <string name="author_start_over">Empezar de nuevo</string>
+    <string name="author_close">Cerrar</string>
+    <string name="author_errors">Este borrador todavía no se puede practicar:</string>
+    <string name="author_dropped">Quedó fuera: %1$s</string>
+    <string name="author_cloud_note">Escrito por Gemini en la nube a partir de tu texto. Revisa cada paso antes de usarlo con aprendices.</string>
+    <string name="author_critical">Crítico</string>
+    <string name="author_type_order">Ordenar</string>
+    <string name="author_type_checklist">Lista de chequeo</string>
+    <string name="author_type_value">Ajustar un valor</string>
+    <string name="author_type_hold">Mantener presionado</string>
+    <string name="author_polish">Escribir explicaciones de errores</string>
+    <string name="author_polishing">Escribiendo explicaciones… %1$d de %2$d</string>
+    <string name="author_polished">%1$d textos escritos en este dispositivo con Gemini Nano y %2$d en la nube.</string>
 </resources>

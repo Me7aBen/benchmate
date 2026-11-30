@@ -3,10 +3,12 @@ package io.github.me7aben.knack.desktop.practice
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.toAwtImage
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.ComposeUiTest
 import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.SemanticsNodeInteraction
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
@@ -14,10 +16,12 @@ import androidx.compose.ui.test.click
 import androidx.compose.ui.test.hasAnyAncestor
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasTestTag
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.isToggleable
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.v2.runDesktopComposeUiTest
 import io.github.me7aben.knack.App
@@ -73,6 +77,12 @@ class PracticeFlowTest {
 
     private fun ComposeUiTest.check() = onNodeWithTag("step-check").performClick()
 
+    /** Slides the cutter of the ruler step on screen to [millimeters]. */
+    private fun ComposeUiTest.cutAt(millimeters: Float) {
+        waitForTag("step-ruler")
+        onNodeWithTag("step-ruler").performSemanticsAction(SemanticsActions.SetProgress) { it(millimeters) }
+    }
+
     private fun ComposeUiTest.onStep(
         id: String,
         capture: String? = null,
@@ -83,8 +93,8 @@ class PracticeFlowTest {
     }
 
     /** Taps the bent contact (pin 6) on the plug drawing. */
-    private fun ComposeUiTest.tapBentContact() =
-        onNodeWithTag("step-image").performTouchInput { click(percentOffset(PIN6_X, PIN_Y)) }
+    private fun ComposeUiTest.tapShortWire() =
+        onNodeWithTag("step-image").performTouchInput { click(percentOffset(END6_X, END6_Y)) }
 
     /** Drags the wire waiting at each fan position into the slot with the same index. */
     private fun ComposeUiTest.seatEveryWire() =
@@ -110,9 +120,45 @@ class PracticeFlowTest {
         }
 
     @Test
+    fun afterACriticalErrorTheButtonPracticesThatStepAlone() =
+        runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
+            setContent { App(bundled = BundledKits.sceneKits) }
+            waitForTag(kit)
+            kitButton(EXAM).performClick()
+            onStep("gather")
+            check()
+            next()
+            onStep("strip-jacket")
+            check()
+            next()
+            onStep("t568b-order")
+            seatEveryWire()
+            next()
+            onStep("trim-wires")
+            check()
+            next()
+            onStep("inspect-plug")
+            tapShortWire()
+            next()
+            onStep("crimp")
+            squeeze(EARLY_RELEASE)
+            next()
+            onStep("verify")
+            check()
+            next()
+            waitForTag("result")
+            onNodeWithTag("result-again").performClick()
+
+            // Only the crimp, in practice mode: the drill does not start the kit over.
+            onStep("crimp", "flow-14-drill-crimp.png")
+            onNodeWithTag("practice-gather").assertDoesNotExist()
+            onNodeWithTag("step-hint").assertExists()
+        }
+
+    @Test
     fun examFromCatalogToResultAndBack() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             save("flow-01-catalog.png")
             kitButton(EXAM).performClick()
@@ -121,17 +167,19 @@ class PracticeFlowTest {
             onNodeWithTag("step-hint").assertDoesNotExist()
             check()
             next()
+            cutAt(STRIP_MM)
             onStep("strip-jacket", "flow-03-exam-strip.png")
             check()
             next()
             onStep("t568b-order", "flow-04-exam-order.png")
             seatEveryWire()
             next()
+            cutAt(TRIM_MM)
             onStep("trim-wires", "flow-05-exam-trim.png")
             check()
             next()
             onStep("inspect-plug", "flow-06-exam-inspect.png")
-            tapBentContact()
+            tapShortWire()
             next()
             onStep("crimp", "flow-07-exam-crimp.png")
             squeeze(CRIMP_FRACTION)
@@ -148,12 +196,25 @@ class PracticeFlowTest {
             onStep("gather")
             onNodeWithTag("step-close").performClick()
             waitForTag(kit)
+
+            // Back home, the buddy cheers the day that now counts for the streak.
+            waitForTag("catalog-thought")
+            save("flow-12-catalog-streak.png")
+
+            // The finished exam was saved: today counts for the streak and the kit has a best grade.
+            onNodeWithTag("nav-Progress").performClick()
+            waitUntil(timeoutMillis = TIMEOUT_MILLIS) { streak() != "0" }
+            onAllNodes(hasAnyAncestor(hasTestTag("progress-rj45-t568b")) and hasText("—")).assertCountEquals(0)
+            save("flow-13-progress-after-exam.png")
         }
+
+    private fun ComposeUiTest.streak(): String =
+        onNodeWithTag("progress-streak").fetchSemanticsNode().config[SemanticsProperties.Text].joinToString()
 
     @Test
     fun practiceShowsTheHintAndStaysOnAWrongStep() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
 
@@ -178,7 +239,7 @@ class PracticeFlowTest {
     @Test
     fun theBuddysMessageFloatsWithoutMovingTheFooter() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
             onStep("gather")
@@ -197,6 +258,14 @@ class PracticeFlowTest {
             mainClock.advanceTimeBy(SPEECH_GONE_MILLIS)
             onNodeWithTag("buddy-speech").assertDoesNotExist()
             assertEquals(before, bounds(), "nothing moves when the bubble goes away")
+            // The closed message leaves a small "…" bubble by the buddy: it can be heard again.
+            onNodeWithTag("buddy-say-again").assertIsDisplayed()
+            save("speech-02-say-again-badge.png")
+            onNodeWithTag("buddy-say-again").performClick()
+            mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
+            onNodeWithTag("buddy-speech").assertIsDisplayed()
+            onNodeWithTag("buddy-say-again").assertDoesNotExist()
+            mainClock.advanceTimeBy(SPEECH_GONE_MILLIS)
             onNodeWithTag("step-buddy").performClick()
             mainClock.advanceTimeBy(SPEECH_SHOWN_MILLIS)
             onNodeWithTag("buddy-speech").performClick()
@@ -216,7 +285,7 @@ class PracticeFlowTest {
     @Test
     fun onlyContinueMovesOnAfterARightAnswer() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(PRACTICE).performClick()
             onStep("gather")
@@ -235,7 +304,7 @@ class PracticeFlowTest {
     @Test
     fun anExamPanelNeverRevealsRightOrWrong() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             kitButton(EXAM).performClick()
             onStep("gather")
@@ -261,7 +330,7 @@ class PracticeFlowTest {
     @Test
     fun theGradeScaleIsASetting() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = BundledKits.sceneKits) }
             waitForTag(kit)
             onNodeWithTag("nav-Settings").performClick()
             onNodeWithTag("settings-grade-scale").assertIsDisplayed()
@@ -296,7 +365,10 @@ class PracticeFlowTest {
         const val PRACTICE = 0
         const val EXAM = 1
         const val CRIMP_FRACTION = 0.9f
-        const val PIN6_X = 0.64f
-        const val PIN_Y = 0.36f
+        const val END6_X = 0.65f
+        const val END6_Y = 0.08f
+        const val STRIP_MM = 25f
+        const val TRIM_MM = 13f
+        const val EARLY_RELEASE = 0.3f
     }
 }

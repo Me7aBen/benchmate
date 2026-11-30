@@ -1,11 +1,23 @@
 package io.github.me7aben.knack.desktop.live
 
+import io.github.me7aben.knack.engine.Engine
+import io.github.me7aben.knack.engine.Mode
+import io.github.me7aben.knack.engine.PracticeAction
+import io.github.me7aben.knack.live.ClassMessage
+import io.github.me7aben.knack.live.ClassProgress
+import io.github.me7aben.knack.live.ClassResult
 import io.github.me7aben.knack.live.JoinLink
 import io.github.me7aben.knack.live.LiveClient
 import io.github.me7aben.knack.live.LiveMessage
 import io.github.me7aben.knack.live.LiveStatus
 import io.github.me7aben.knack.live.MessageType
 import io.github.me7aben.knack.live.RoomCode
+import io.github.me7aben.knack.live.classStart
+import io.github.me7aben.knack.model.Procedure
+import io.github.me7aben.knack.results.ResultRecord
+import io.github.me7aben.knack.scoring.GradeScale
+import io.github.me7aben.knack.ui.kit.BundledKits
+import io.github.me7aben.knack.ui.kit.KitState
 import io.github.me7aben.knack.ui.live.RoomNote
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -168,6 +180,48 @@ class LiveServerTest {
             client.status.first { it is LiveStatus.Connected }
             server.participants.first { it.size == 1 }
         }
+
+    @Test
+    fun theClassStartReachesEveryPhoneAndTheirResultsComeBack() =
+        live {
+            val (ana, _) = joined("Ana")
+            val startAtAna = with(this) { ana.next(ClassMessage.START) }
+            val sent = server.liveClass.start("rj45-t568b", Mode.Exam, "Crimp an RJ45 cable")
+            assertEquals(sent, startAtAna.await().envelope.classStart())
+
+            val late = LiveClient(scope)
+            val startAtLate = with(this) { late.next(ClassMessage.START) }
+            late.join(link, "Luis")
+            assertEquals(sent, startAtLate.await().envelope.classStart(), "late joiners get the current start")
+
+            val state = Engine.reduce(Engine.newPractice(rj45(), Mode.Exam), PracticeAction.Start(0))
+            assertTrue(ana.send(ClassProgress.of(state).toEnvelope()))
+            server.participants.first { list -> list.any { it.progress != null } }
+
+            val record = ResultRecord.from(state, "Ana's phone", GradeScale.Twenty)
+            assertTrue(ana.send(ClassResult.of(state, record).toEnvelope()))
+            val kept =
+                server.liveClass.results
+                    .first { it.isNotEmpty() }
+                    .single()
+            assertEquals("Ana", kept.record.learner, "the learner is the name they joined with")
+            val bench =
+                server.participants.first { list -> list.any { it.lastResult != null } }.first {
+                    it.name ==
+                        "Ana"
+                }
+            assertEquals(null, bench.progress, "a finished practice is no longer in progress")
+            assertEquals(kept.record, bench.lastResult)
+
+            server.liveClass.newClass()
+            assertTrue(
+                server.liveClass.results.value
+                    .isEmpty(),
+            )
+            assertEquals(null, server.liveClass.current.value)
+        }
+
+    private fun rj45(): Procedure = runBlocking { (BundledKits.load(BundledKits.rj45) as KitState.Ready).procedure }
 
     private companion object {
         const val TIMEOUT_MILLIS = 20_000L

@@ -50,13 +50,13 @@ sealed interface KitState {
 
 /** The kits that come with the app. */
 object BundledKits {
-    /** Crimping a T568B patch cable. The plug drawing stands in for photos on the inspection step. */
+    /** Crimping a T568B patch cable. The drawing of the plug from above stands in for photos on the inspection step. */
     val rj45: BundledKit =
         BundledKit(
             folder = "files/kits/rj45-t568b",
             art = KitArt.Connector,
             stepArt = { step ->
-                if (step.id == "inspect-plug") ConnectorPainter(T568B.colors, bentPin = BENT_PIN_INDEX) else null
+                if (step.id == "inspect-plug") PlugTopPainter(T568B.colors, shortWire = SHORT_WIRE_INDEX) else null
             },
             swatchFor = T568B::swatchFor,
         )
@@ -76,7 +76,20 @@ object BundledKits {
             traceStops = { step -> if (step.id == "trace-current") BreadboardTrace.Stops else null },
         )
 
-    val all: List<BundledKit> = listOf(rj45, breadboard)
+    /** Checking a 12 V solar battery: plain steps, the kind the authoring tool writes from a manual. */
+    val solarBattery: BundledKit = BundledKit(folder = "files/kits/solar-battery-check", art = KitArt.Multimeter)
+
+    /** Wiring a small off-grid solar home system in the safe order. */
+    val solarHome: BundledKit = BundledKit(folder = "files/kits/solar-home-system", art = KitArt.Solar)
+
+    /** Changing a bicycle inner tube. */
+    val bikeTube: BundledKit = BundledKit(folder = "files/kits/bike-tube-change", art = KitArt.Wheel)
+
+    /** The kits Benchmate ships: workshop skills for places with little or no connection. */
+    val all: List<BundledKit> = listOf(solarBattery, solarHome, bikeTube)
+
+    /** Kits with hand-drawn scenes, kept to exercise the scene code; the app does not ship them. */
+    val sceneKits: List<BundledKit> = listOf(rj45, breadboard)
 
     /**
      * Reads and validates the package of [kit] through [PackageLoader]. Bundled kits have no image

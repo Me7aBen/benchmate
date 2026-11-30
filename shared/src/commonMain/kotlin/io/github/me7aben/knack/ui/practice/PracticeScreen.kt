@@ -70,6 +70,7 @@ fun PracticeScreen(
     val buddy by rememberBuddyState(feedback)
     val procedure = session.procedure
     val header = stepHeader(session, step, language)
+    val coached = rememberCoachHint(session, step, language)
     PracticeStepFrame(
         header = header,
         buddy = buddy,
@@ -86,7 +87,7 @@ fun PracticeScreen(
         footer = { StepFooter(session, step) },
         speech = step.hint?.takeIf { session.state.hintVisible }?.forLanguage(language),
         overlay =
-            panelTextFor(session, step, language)?.let { text ->
+            panelTextFor(session, step, language, coached)?.let { text ->
                 {
                     FeedbackPanel(text, session::continueAfterFeedback, Modifier.align(Alignment.BottomCenter))
                 }
@@ -143,15 +144,19 @@ private fun BoxScope.StepBench(
                 DragBench(session, step, language)
             }
         is Step.SetValue ->
-            Dial(
-                value = (session.displayedDraft as Draft.Value).value.toFloat(),
-                onValueChange = { session.edit(Draft.Value(it.toDouble())) },
-                valueRange = step.min.toFloat()..step.max.toFloat(),
-                modifier = centered.widthIn(max = 360.dp).testTag("step-dial"),
-                step = step.step.toFloat(),
-                mark = marks.values.firstOrNull() ?: Mark.None,
-                format = { v -> formatWithUnit(v, step) },
-            )
+            if (step.scene in Scenes.forSetValue) {
+                CableBench(session, step, centered, marks.values.firstOrNull() ?: Mark.None)
+            } else {
+                Dial(
+                    value = (session.displayedDraft as Draft.Value).value.toFloat(),
+                    onValueChange = { session.edit(Draft.Value(it.toDouble())) },
+                    valueRange = step.min.toFloat()..step.max.toFloat(),
+                    modifier = centered.widthIn(max = 360.dp).testTag("step-dial"),
+                    step = step.step.toFloat(),
+                    mark = marks.values.firstOrNull() ?: Mark.None,
+                    format = { v -> formatWithUnit(v, step) },
+                )
+            }
         is Step.Hold -> HoldBench(session, step, centered)
         is Step.TapZone ->
             if (step.scene == Scenes.BREADBOARD) {
@@ -250,7 +255,7 @@ internal fun StepImage(
     )
 }
 
-private fun formatWithUnit(
+internal fun formatWithUnit(
     value: Float,
     step: Step.SetValue,
 ): String {

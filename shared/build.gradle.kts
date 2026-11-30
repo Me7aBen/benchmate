@@ -4,6 +4,8 @@ plugins {
     alias(libs.plugins.compose.multiplatform)
     alias(libs.plugins.compose.compiler)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.room)
 }
 
 kotlin {
@@ -52,6 +54,8 @@ kotlin {
             implementation(libs.ktor.client.core)
             implementation(libs.ktor.client.websockets)
             implementation(libs.qrose)
+            implementation(libs.room.runtime)
+            implementation(libs.sqlite.bundled)
         }
         androidMain.dependencies {
             implementation(libs.ktor.client.okhttp)
@@ -69,6 +73,20 @@ kotlin {
     }
 }
 
+extensions.configure<androidx.room3.gradle.RoomExtension> {
+    schemaDirectory("$projectDir/schemas")
+}
+
+dependencies {
+    listOf("kspAndroid", "kspJvm", "kspIosArm64", "kspIosSimulatorArm64").forEach { add(it, libs.room.compiler) }
+}
+
 compose.resources {
     packageOfResClass = "io.github.me7aben.knack.resources"
+}
+
+// Tests make no sound and put no Java icon in the macOS Dock.
+tasks.named<Test>("jvmTest") {
+    systemProperty("knack.sound", "off")
+    systemProperty("apple.awt.UIElement", "true")
 }

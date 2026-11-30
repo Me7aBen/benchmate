@@ -26,6 +26,7 @@ import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.App
 import io.github.me7aben.knack.ui.kit.BreadboardGeometry
+import io.github.me7aben.knack.ui.kit.BundledKits
 import io.github.me7aben.knack.ui.kit.SceneTouch
 import java.io.File
 import javax.imageio.ImageIO
@@ -132,7 +133,7 @@ class BreadboardFlowTest {
 
     /** Answers every step before the build right, then opens the build step. */
     private fun ComposeUiTest.upToTheBuild(prefix: String) {
-        setContent { App() }
+        setContent { App(bundled = listOf(BundledKits.breadboard)) }
         waitUntil(timeoutMillis = TIMEOUT_MILLIS) { onAllNodes(hasTestTag(kit)).fetchSemanticsNodes().isNotEmpty() }
         onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(kit)))[0].performClick()
         onStep("gather", "$prefix-gather.png")
@@ -245,7 +246,7 @@ class BreadboardFlowTest {
     @Test
     fun theKitEndsWithTheLedLitAndAFullGrade() =
         runDesktopComposeUiTest(width = WIDTH, height = HEIGHT) {
-            setContent { App() }
+            setContent { App(bundled = listOf(BundledKits.breadboard)) }
             waitUntil(timeoutMillis = TIMEOUT_MILLIS) { onAllNodes(hasTestTag(kit)).fetchSemanticsNodes().isNotEmpty() }
             save("board-01-catalog.png")
             onAllNodes(hasClickAction() and hasAnyAncestor(hasTestTag(kit)))[0].performClick()

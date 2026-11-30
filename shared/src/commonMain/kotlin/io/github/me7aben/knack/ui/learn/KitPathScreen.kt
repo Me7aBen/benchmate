@@ -151,7 +151,7 @@ private fun StageRow(
         val (fill, ink) =
             when (stage.status) {
                 StageStatus.Done -> KnackTheme.feedback.correct to bench.paper
-                StageStatus.Current -> bench.brassButton to bench.ink
+                StageStatus.Current -> bench.brassButton to bench.onBrass
                 StageStatus.Locked -> bench.title.copy(alpha = 0.12f) to bench.title
             }
         Box(

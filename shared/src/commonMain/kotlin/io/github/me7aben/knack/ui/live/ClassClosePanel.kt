@@ -78,7 +78,8 @@ private val SmallColumn = 72.dp
 
 /**
  * The teacher's screen when a live class ends: the exam grades (critical errors show "no grade"),
- * the class at a glance, what to teach next time, and export / new class. Pure UI.
+ * the class at a glance, what to teach next time, and export / new class. [note] is a line under the
+ * title (where the export went). Pure UI.
  */
 @Composable
 fun ClassClosePanel(
@@ -90,6 +91,7 @@ fun ClassClosePanel(
     onExport: () -> Unit,
     onNewClass: () -> Unit,
     modifier: Modifier = Modifier,
+    note: String? = null,
 ) {
     val bench = KnackTheme.bench
     CuttingMat(modifier.fillMaxSize()) {
@@ -105,6 +107,9 @@ fun ClassClosePanel(
                 }
                 BenchOutlinedButton(stringResource(Res.string.class_export), onExport, Modifier.testTag("class-export"))
                 BrassButton(stringResource(Res.string.class_new), onNewClass, Modifier.testTag("class-new"))
+            }
+            note?.let {
+                Text(it, style = KnackTheme.type.help, color = bench.help, modifier = Modifier.testTag("class-note"))
             }
             Spacer(Modifier.padding(top = 24.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(24.dp), modifier = Modifier.weight(1f)) {

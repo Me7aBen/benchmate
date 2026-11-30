@@ -26,13 +26,23 @@ dependencies {
     testImplementation(libs.compose.ui.test)
 }
 
+// The app saves attempts on disk; tests get a fresh folder of their own instead of the user's.
+tasks.test {
+    val dataDir = layout.buildDirectory.dir("test-data")
+    systemProperty("knack.data.dir", dataDir.get().asFile.absolutePath)
+    // Tests make no sound and put no Java icon in the macOS Dock.
+    systemProperty("knack.sound", "off")
+    systemProperty("apple.awt.UIElement", "true")
+    doFirst { dataDir.get().asFile.deleteRecursively() }
+}
+
 compose.desktop {
     application {
         mainClass = "io.github.me7aben.knack.desktop.MainKt"
 
         nativeDistributions {
             targetFormats(TargetFormat.Dmg, TargetFormat.Msi, TargetFormat.Deb)
-            packageName = "Knack"
+            packageName = "Benchmate"
             packageVersion = "1.0.0"
         }
     }

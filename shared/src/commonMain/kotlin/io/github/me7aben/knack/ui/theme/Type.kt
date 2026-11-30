@@ -12,10 +12,25 @@ import androidx.compose.ui.unit.sp
 import io.github.me7aben.knack.resources.Res
 import io.github.me7aben.knack.resources.atkinson_hyperlegible_bold
 import io.github.me7aben.knack.resources.atkinson_hyperlegible_regular
+import io.github.me7aben.knack.resources.dm_sans_bold
+import io.github.me7aben.knack.resources.dm_sans_extrabold
+import io.github.me7aben.knack.resources.dm_sans_regular
 import org.jetbrains.compose.resources.Font
 
 /**
- * One family for everything: Atkinson Hyperlegible (SIL Open Font License), designed so similar
+ * Benchmate's family for everything: DM Sans (SIL Open Font License), a low-contrast geometric sans
+ * with open shapes that stays clear at arm's length in daylight.
+ */
+@Composable
+fun dmSans(): FontFamily =
+    FontFamily(
+        Font(Res.font.dm_sans_regular, FontWeight.Normal),
+        Font(Res.font.dm_sans_bold, FontWeight.Bold),
+        Font(Res.font.dm_sans_extrabold, FontWeight.ExtraBold),
+    )
+
+/**
+ * The family Knack uses: Atkinson Hyperlegible (SIL Open Font License), designed so similar
  * letters and digits never look alike. Numbers use tabular figures so counters do not jump.
  */
 @Composable
@@ -47,7 +62,7 @@ object TypeScale {
     /** Step and screen titles. */
     val Title = 28.sp
 
-    /** The word in the top bar of a tab ("Progress", "Knack"). */
+    /** The word in the top bar of a tab ("Progress", "Benchmate"). */
     val Bar = 22.sp
 
     /** The main button. */
@@ -109,7 +124,7 @@ data class BenchType(
 
 @Composable
 internal fun benchType(): BenchType {
-    val f = atkinsonHyperlegible()
+    val f = dmSans()
     return BenchType(
         grade = style(f, TypeScale.Grade, FontWeight.ExtraBold, FIGURE_LINE_HEIGHT),
         figure = style(f, TypeScale.Figure, FontWeight.Bold, FIGURE_LINE_HEIGHT),

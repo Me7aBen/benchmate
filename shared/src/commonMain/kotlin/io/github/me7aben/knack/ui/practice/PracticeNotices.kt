@@ -1,9 +1,13 @@
 package io.github.me7aben.knack.ui.practice
 
 import androidx.compose.runtime.Composable
+import io.github.me7aben.knack.coach.CoachHint
+import io.github.me7aben.knack.coach.HintSource
 import io.github.me7aben.knack.engine.Check
 import io.github.me7aben.knack.model.Step
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.coach_cloud
+import io.github.me7aben.knack.resources.coach_on_device
 import io.github.me7aben.knack.resources.critical_title
 import io.github.me7aben.knack.resources.critical_why
 import io.github.me7aben.knack.resources.feedback_continue
@@ -51,12 +55,17 @@ private val CorrectLines =
 /** Which "well done" line a step gets: picked from its index, never at random, so runs are repeatable. */
 fun correctLineIndex(stepIndex: Int): Int = stepIndex.mod(CorrectLines.size)
 
-/** The panel for the session's last answer, or the closing "kit completed", or null while working. */
+/**
+ * The panel for the session's last answer, or the closing "kit completed", or null while working.
+ * After a mistake, a [coached] hint (already checked by the coach guard) replaces the detail and the
+ * "do this" line, with a badge saying where it was written; the title stays the engine's own.
+ */
 @Composable
 internal fun panelTextFor(
     session: PracticeSession,
     step: Step,
     language: String,
+    coached: CoachHint? = null,
 ): PanelText? =
     when (val feedback = session.stepFeedback) {
         is StepFeedback.Correct ->
@@ -83,18 +92,21 @@ internal fun panelTextFor(
             PanelText(
                 PanelTone.Mistake,
                 title,
-                listOfNotNull(detail, stringResource(doThis(step))).joinToString("\n"),
+                coached?.text ?: listOfNotNull(detail, stringResource(doThis(step))).joinToString("\n"),
                 stringResource(Res.string.feedback_retry),
+                coached?.let { coachBadge(it.source) },
             )
         }
         is StepFeedback.Critical ->
             PanelText(
                 PanelTone.Critical,
                 stringResource(Res.string.critical_title),
-                StepBinding.mistakeFor(step, session.state.lastCheck)?.explain?.forLanguage(language)
+                coached?.text
+                    ?: StepBinding.mistakeFor(step, session.state.lastCheck)?.explain?.forLanguage(language)
                     ?: step.hint?.forLanguage(language)
                     ?: stringResource(Res.string.critical_why),
                 stringResource(Res.string.feedback_retry),
+                coached?.let { coachBadge(it.source) },
             )
         null ->
             if (session.completed) {
@@ -109,13 +121,22 @@ internal fun panelTextFor(
             }
     }
 
+@Composable
+private fun coachBadge(source: HintSource): String =
+    stringResource(
+        when (source) {
+            HintSource.OnDevice -> Res.string.coach_on_device
+            HintSource.Cloud -> Res.string.coach_cloud
+        },
+    )
+
 /**
  * What was wrong, said with the step's own data: a short title (the package's explanation when it
  * has one, else the swapped or misplaced positions, the items left unchecked, the misplaced pieces,
  * too low or too high, released too early or too late) and, for a long list, the list as detail.
  */
 @Composable
-private fun mistakeLines(
+internal fun mistakeLines(
     step: Step,
     check: Check?,
     language: String,

@@ -1,5 +1,5 @@
 <resources>
-    <string name="app_name" translatable="false">Knack</string>
+    <string name="app_name" translatable="false">Benchmate</string>
     <!-- Android XR: switch between the shared home space and the app's full space. -->
     <string name="xr_home_space">Home space</string>
     <string name="xr_full_space">Full space</string>

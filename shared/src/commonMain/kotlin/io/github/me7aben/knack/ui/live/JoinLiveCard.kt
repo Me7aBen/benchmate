@@ -73,17 +73,19 @@ import org.jetbrains.compose.resources.stringResource
 private const val RECENT_MESSAGES = 5
 
 /**
- * The student's way into the teacher's live class. It starts folded: practice never needs it
- * (decision 22). A [link] (from the teacher's QR code) fills it in and joins right away.
+ * The student's way into the teacher's live class. Practice never needs it (decision 22). A [link]
+ * (from the teacher's QR code) fills it in and joins right away. With [onClose] the form is open
+ * from the start and "Hide" closes the whole card: the catalog's join button already asked for it.
  */
 @Composable
 fun JoinLiveCard(
     client: LiveClient,
     modifier: Modifier = Modifier,
     link: JoinLink? = null,
+    onClose: (() -> Unit)? = null,
 ) {
     val status by client.status.collectAsState()
-    var expanded by remember { mutableStateOf(link != null) }
+    var expanded by remember { mutableStateOf(link != null || onClose != null) }
     val form = remember(link) { JoinForm(link) }
     val recent = remember { mutableStateListOf<LiveMessage>() }
     val names = remember { mutableStateMapOf<String, String>() }
@@ -120,7 +122,10 @@ fun JoinLiveCard(
                     color = bench.onPaper,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { expanded = !expanded }, modifier = Modifier.testTag("live-toggle")) {
+                TextButton(
+                    onClick = { if (onClose != null) onClose() else expanded = !expanded },
+                    modifier = Modifier.testTag("live-toggle"),
+                ) {
                     Text(
                         stringResource(if (expanded) Res.string.live_hide else Res.string.live_show),
                         style = KnackTheme.type.captionBold,

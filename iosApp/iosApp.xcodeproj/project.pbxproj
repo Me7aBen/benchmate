@@ -7,7 +7,7 @@
 	objects = {
 
 /* Begin PBXFileReference section */
-		4B0A00000000000000000001 /* Knack.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Knack.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4B0A00000000000000000001 /* Benchmate.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Benchmate.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		4B0A00000000000000000002 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		4B0A00000000000000000003 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -52,7 +52,7 @@
 		4B0A00000000000000000032 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				4B0A00000000000000000001 /* Knack.app */,
+				4B0A00000000000000000001 /* Benchmate.app */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,7 +80,7 @@
 			packageProductDependencies = (
 			);
 			productName = iosApp;
-			productReference = 4B0A00000000000000000001 /* Knack.app */;
+			productReference = 4B0A00000000000000000001 /* Benchmate.app */;
 			productType = "com.apple.product-type.application";
 		};
 /* End PBXNativeTarget section */

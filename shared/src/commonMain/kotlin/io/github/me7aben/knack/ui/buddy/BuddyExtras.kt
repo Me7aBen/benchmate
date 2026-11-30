@@ -13,7 +13,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 // The extras around the buddy: the check on its belly, sparkles when it celebrates, a sweat drop
 // when it is worried.
 
-private val Sparkle = Color(0xFFF0B03C)
+private val Sparkle = Color(0xFF2550D9)
 private val SweatDrop = Color(0xFF8EC9F0)
 private val SweatEdge = Color(0xFF3C6E91)
 

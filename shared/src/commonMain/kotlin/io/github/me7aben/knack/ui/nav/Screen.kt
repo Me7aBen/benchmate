@@ -18,7 +18,12 @@ sealed interface Screen {
         val kitId: String,
         val mode: Mode,
         val attempt: Int = 0,
+        /** Only this step, as a short drill (e.g. the critical step that ended the attempt). */
+        val onlyStep: String? = null,
     ) : Screen
+
+    /** Turning the text of a manual into a new practice. */
+    data object Author : Screen
 
     /** The result of a finished practice; [state] is the engine state it ended with. */
     data class Result(

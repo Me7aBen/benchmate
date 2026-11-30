@@ -22,6 +22,7 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -29,25 +30,38 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.unit.dp
 import io.github.me7aben.knack.resources.Res
+import io.github.me7aben.knack.resources.author_entry
 import io.github.me7aben.knack.resources.catalog_critical
 import io.github.me7aben.knack.resources.catalog_empty
 import io.github.me7aben.knack.resources.catalog_exam
+import io.github.me7aben.knack.resources.catalog_from_teacher
 import io.github.me7aben.knack.resources.catalog_join
 import io.github.me7aben.knack.resources.catalog_kits
 import io.github.me7aben.knack.resources.catalog_offline
+import io.github.me7aben.knack.resources.catalog_offline_badge
 import io.github.me7aben.knack.resources.catalog_practice
 import io.github.me7aben.knack.resources.catalog_steps
 import io.github.me7aben.knack.resources.catalog_streak
+import io.github.me7aben.knack.resources.catalog_streak_short
 import io.github.me7aben.knack.resources.catalog_title
 import io.github.me7aben.knack.ui.buddy.BenchBuddy
 import io.github.me7aben.knack.ui.buddy.BuddyState
+import io.github.me7aben.knack.ui.buddy.BuddyThought
 import io.github.me7aben.knack.ui.buddy.Mood
 import io.github.me7aben.knack.ui.theme.Bench
+import io.github.me7aben.knack.ui.theme.BenchChip
+import io.github.me7aben.knack.ui.theme.BenchColors
+import io.github.me7aben.knack.ui.theme.BenchOutlinedButton
 import io.github.me7aben.knack.ui.theme.BrassButton
 import io.github.me7aben.knack.ui.theme.CuttingMat
 import io.github.me7aben.knack.ui.theme.KnackTheme
@@ -65,6 +79,15 @@ enum class KitArt {
     /** A breadboard with a resistor and a lit LED. */
     Breadboard,
 
+    /** A digital multimeter with its leads. */
+    Multimeter,
+
+    /** A solar panel under the sun. */
+    Solar,
+
+    /** A bicycle wheel. */
+    Wheel,
+
     /** A generic kit: a small toolbox. */
     Toolbox,
 }
@@ -77,16 +100,20 @@ data class KitCard(
     val steps: Int,
     val criticalSteps: Int = 0,
     val art: KitArt = KitArt.Toolbox,
+    /** True for a kit downloaded from a teacher's class, not shipped with the app. */
+    val fromTeacher: Boolean = false,
 )
 
-private val CardMinWidth = 150.dp
+private val CardMinWidth = 320.dp
 
 /**
- * The home screen: kits laid on the cutting mat as paper cards, each with Practice and Exam, and
- * the optional way into a live class. Stateless: the caller passes [kits] and handles the clicks.
+ * The home screen: a field notebook with the way to write a practice from a manual on top, the
+ * shipped kits as a list of wide cards (each with Practice and Exam), and the optional live class.
+ * Stateless: the caller passes [kits] and handles the clicks.
  * [liveClass] is shown under the join button when the learner opens it; [barAction] sits at the end
  * of the top bar (e.g. the sound toggle). [notice] goes above the kits (e.g. kits still loading, or
- * a kit that could not be opened).
+ * a kit that could not be opened). [thought] rises from the buddy (e.g. about the streak) until
+ * [onThoughtDismiss].
  */
 @Composable
 fun CatalogScreen(
@@ -95,12 +122,16 @@ fun CatalogScreen(
     onExam: (KitCard) -> Unit,
     onJoinLive: () -> Unit,
     modifier: Modifier = Modifier,
+    /** Opens the authoring screen; null hides the entry (platforms with no authoring model). */
+    onCreate: (() -> Unit)? = null,
     streakDays: Int? = null,
     buddy: BuddyState = BuddyState(Mood.Happy),
     liveClass: (@Composable () -> Unit)? = null,
     showBuddy: Boolean = true,
     barAction: (@Composable () -> Unit)? = null,
     notice: (@Composable () -> Unit)? = null,
+    thought: String? = null,
+    onThoughtDismiss: () -> Unit = {},
 ) {
     CuttingMat(modifier.fillMaxSize()) {
         LazyVerticalGrid(
@@ -110,7 +141,7 @@ fun CatalogScreen(
             verticalArrangement = Arrangement.spacedBy(KitGap),
         ) {
             item(span = { GridItemSpan(maxLineSpan) }) {
-                Header(streakDays, onJoinLive, liveClass, barAction)
+                Header(streakDays, onJoinLive, liveClass, barAction, onCreate)
             }
             item(span = { GridItemSpan(maxLineSpan) }) {
                 SectionLabel(stringResource(Res.string.catalog_kits), Modifier.padding(top = 4.dp))
@@ -134,15 +165,15 @@ fun CatalogScreen(
         // No belly sign here: signs answer engine events, and nothing happened yet.
         // The open join card needs the corner, so the buddy steps aside.
         if (showBuddy && liveClass == null) {
-            BenchBuddy(
-                buddy,
-                Modifier
-                    .align(Alignment.BottomEnd)
-                    .padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom)
-                    .size(Bench.BuddySize)
-                    .testTag("catalog-buddy"),
-                belly = null,
-            )
+            Column(
+                Modifier.align(Alignment.BottomEnd).padding(end = Bench.BuddyEnd, bottom = Bench.BuddyBottom),
+                horizontalAlignment = Alignment.End,
+            ) {
+                thought?.let {
+                    BuddyThought(it, onThoughtDismiss, Modifier.padding(end = 12.dp).testTag("catalog-thought"))
+                }
+                BenchBuddy(buddy, Modifier.size(Bench.BuddySize).testTag("catalog-buddy"), belly = null)
+            }
         }
     }
 }
@@ -153,32 +184,53 @@ private fun Header(
     onJoinLive: () -> Unit,
     liveClass: (@Composable () -> Unit)?,
     barAction: (@Composable () -> Unit)?,
+    onCreate: (() -> Unit)?,
 ) {
     val bench = KnackTheme.bench
     Column(Modifier.padding(top = Bench.Gutter), verticalArrangement = Arrangement.spacedBy(Bench.TitleGap)) {
         Row(Modifier.height(Bench.BarHeight), verticalAlignment = Alignment.CenterVertically) {
-            Text(APP_NAME, style = KnackTheme.type.bar, color = bench.title, modifier = Modifier.weight(1f))
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                streakDays?.let { StreakPill(it) }
-                barAction?.invoke()
-            }
+            Text(
+                APP_NAME,
+                style = KnackTheme.type.bar,
+                color = bench.title,
+                maxLines = 1,
+                softWrap = false,
+            )
+            Spacer(Modifier.weight(1f))
+            barAction?.invoke()
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+            OfflineBadge()
+            streakDays?.let { StreakPill(it) }
         }
         Text(
             stringResource(Res.string.catalog_title),
             style = KnackTheme.type.title,
             color = bench.title,
         )
-        JoinLiveTicket(onJoinLive)
+        // Writing a practice from a manual is the main thing a teacher comes for; the live class
+        // is the second way in.
+        onCreate?.let {
+            BrassButton(
+                stringResource(Res.string.author_entry),
+                it,
+                Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("catalog-create"),
+            )
+        }
+        JoinLiveTicket(onJoinLive, primary = onCreate == null)
         liveClass?.invoke()
     }
 }
 
-/** The streak as a dark pill with a brass bolt. */
+/** The streak as a short dark pill with a brass bolt ("⚡ 3 days"); screen readers hear it whole. */
 @Composable
 private fun StreakPill(days: Int) {
     val bench = KnackTheme.bench
+    val whole = pluralStringResource(Res.plurals.catalog_streak, days, days)
     Row(
         Modifier
+            .clearAndSetSemantics { contentDescription = whole }
+            .testTag("catalog-streak")
             .background(bench.card, CircleShape)
             .border(2.dp, bench.cardLine, CircleShape)
             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -187,23 +239,52 @@ private fun StreakPill(days: Int) {
     ) {
         Text("⚡", style = KnackTheme.type.label, color = bench.brassButton)
         Text(
-            pluralStringResource(Res.plurals.catalog_streak, days, days),
+            pluralStringResource(Res.plurals.catalog_streak_short, days, days),
             style = KnackTheme.type.label,
             color = bench.title,
         )
     }
 }
 
-/** The way into a live class: the main brass button with a QR mark. */
+/** The way into a live class, with a QR mark: the main button, or an outlined one under [primary] false. */
 @Composable
-private fun JoinLiveTicket(onClick: () -> Unit) {
+private fun JoinLiveTicket(
+    onClick: () -> Unit,
+    primary: Boolean,
+) {
     val bench = KnackTheme.bench
-    BrassButton(
-        stringResource(Res.string.catalog_join),
-        onClick,
-        Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("catalog-join"),
-        leading = { Canvas(Modifier.size(22.dp)) { drawQrGlyph(bench.ink) } },
-    )
+    val modifier = Modifier.widthIn(max = 520.dp).fillMaxWidth().testTag("catalog-join")
+    if (primary) {
+        BrassButton(
+            stringResource(Res.string.catalog_join),
+            onClick,
+            modifier,
+            leading = { Canvas(Modifier.size(22.dp)) { drawQrGlyph(bench.onBrass) } },
+        )
+    } else {
+        BenchOutlinedButton(stringResource(Res.string.catalog_join), onClick, modifier, color = bench.ink) {
+            Canvas(Modifier.size(22.dp)) { drawQrGlyph(bench.ink) }
+        }
+    }
+}
+
+/** The promise of the app in one line: a green dot and "Works offline". */
+@Composable
+private fun OfflineBadge() {
+    val bench = KnackTheme.bench
+    val green = KnackTheme.feedback.correct
+    Row(
+        Modifier
+            .background(bench.paper, RoundedCornerShape(6.dp))
+            .border(1.5.dp, bench.cardLine, RoundedCornerShape(6.dp))
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+            .testTag("catalog-offline-badge"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Canvas(Modifier.size(10.dp)) { drawCircle(green) }
+        Text(stringResource(Res.string.catalog_offline_badge), style = KnackTheme.type.smallBold, color = bench.onPaper)
+    }
 }
 
 @Composable
@@ -214,46 +295,76 @@ private fun KitCardView(
 ) {
     val bench = KnackTheme.bench
     PaperCard(Modifier.fillMaxWidth().testTag("kit-${kit.id}"), shape = MaterialTheme.shapes.large) {
-        Column(Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-            Canvas(Modifier.fillMaxWidth().height(KitArtHeight)) {
-                when (kit.art) {
-                    KitArt.Connector -> drawConnectorArt(bench)
-                    KitArt.Breadboard -> drawBreadboardArt(bench)
-                    KitArt.Toolbox -> drawToolboxArt(bench)
-                }
-            }
-            Text(
-                kit.title,
-                style = KnackTheme.type.captionBold,
-                color = bench.onPaper,
-                minLines = 2,
-                maxLines = 2,
-                modifier = Modifier.padding(top = 2.dp),
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    pluralStringResource(Res.plurals.catalog_steps, kit.steps, kit.steps),
-                    style = KnackTheme.type.small,
-                    color = bench.onPaperMuted,
-                )
-                if (kit.criticalSteps > 0) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        val red = KnackTheme.feedback.critical
-                        Canvas(Modifier.size(14.dp)) { drawShield(red, Color.White) }
-                        Text(
-                            pluralStringResource(Res.plurals.catalog_critical, kit.criticalSteps, kit.criticalSteps),
-                            style = KnackTheme.type.smallBold,
-                            color = red,
-                        )
+        Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier
+                        .size(KitArtSize)
+                        .background(bench.panel, RoundedCornerShape(8.dp)),
+                ) {
+                    Canvas(Modifier.matchParentSize().padding(6.dp).clipToBounds()) {
+                        // The drawings were made for a wide card; scaled down they fit the square tile.
+                        scale(KIT_ART_SCALE) { drawKitArt(kit.art, bench) }
                     }
                 }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    if (kit.fromTeacher) {
+                        BenchChip(
+                            stringResource(Res.string.catalog_from_teacher),
+                            Modifier.testTag("kit-from-teacher"),
+                            color = bench.brassButton,
+                            filled = true,
+                        )
+                    }
+                    Text(kit.title, style = KnackTheme.type.bodyBold, color = bench.onPaper, maxLines = 3)
+                    KitMeta(kit)
+                }
             }
-            Column(Modifier.padding(top = 6.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                CardButton(stringResource(Res.string.catalog_practice), onPractice, filled = true)
-                CardButton(stringResource(Res.string.catalog_exam), onExam, filled = false)
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Box(Modifier.weight(1f)) {
+                    CardButton(stringResource(Res.string.catalog_practice), onPractice, filled = true)
+                }
+                Box(Modifier.weight(1f)) {
+                    CardButton(stringResource(Res.string.catalog_exam), onExam, filled = false)
+                }
+            }
+        }
+    }
+}
+
+private fun DrawScope.drawKitArt(
+    art: KitArt,
+    bench: BenchColors,
+) {
+    when (art) {
+        KitArt.Connector -> drawConnectorArt(bench)
+        KitArt.Breadboard -> drawBreadboardArt(bench)
+        KitArt.Multimeter -> drawMultimeterArt(bench)
+        KitArt.Solar -> drawSolarArt(bench)
+        KitArt.Wheel -> drawWheelArt(bench)
+        KitArt.Toolbox -> drawToolboxArt(bench)
+    }
+}
+
+/** Steps and critical steps of a kit, on one line. */
+@Composable
+private fun KitMeta(kit: KitCard) {
+    val bench = KnackTheme.bench
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            pluralStringResource(Res.plurals.catalog_steps, kit.steps, kit.steps),
+            style = KnackTheme.type.small,
+            color = bench.onPaperMuted,
+        )
+        if (kit.criticalSteps > 0) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                val red = KnackTheme.feedback.critical
+                Canvas(Modifier.size(14.dp)) { drawShield(red, Color.White) }
+                Text(
+                    pluralStringResource(Res.plurals.catalog_critical, kit.criticalSteps, kit.criticalSteps),
+                    style = KnackTheme.type.smallBold,
+                    color = red,
+                )
             }
         }
     }
@@ -281,16 +392,18 @@ private fun CardButton(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 48.dp)
-            .clip(CircleShape)
+            .clip(CardButtonShape)
             .background(if (filled) bench.brassButton else bench.paper)
-            .border(2.dp, bench.ink, CircleShape)
+            .border(2.dp, bench.ink, CardButtonShape)
             .clickable(role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = KnackTheme.type.label, color = bench.ink)
+        Text(text, style = KnackTheme.type.label, color = if (filled) bench.onBrass else bench.ink)
     }
 }
 
-private const val APP_NAME = "Knack"
+private const val APP_NAME = "Benchmate"
 private val KitGap = 12.dp
-private val KitArtHeight = 70.dp
+private val CardButtonShape = RoundedCornerShape(10.dp)
+private val KitArtSize = 84.dp
+private const val KIT_ART_SCALE = 0.7f

@@ -2,57 +2,56 @@
 
 package io.github.me7aben.knack.ui.buddy
 
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.scale
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.drawText
 import kotlin.math.PI
+import kotlin.math.abs
 import kotlin.math.cos
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
+import kotlin.math.sign
 import kotlin.math.sin
 
 /** The design box every [BuddyShape] number lives in. */
 internal val BuddyDesignSize = Size(240f, 230f)
 
-internal val BuddyOrange = Color(0xFFDC6F19)
-private val BuddyEdge = Color(0xFFC4561F)
-private val LeftRing = Color(0xFF7E4A9C)
-private val RightRing = Color(0xFF83C00C)
-private val Pupil = Color(0xFF111111)
-private val Sclera = Color.White
-internal val BellyInk = Color(0xFF7A3410)
-private val Shadow = Color(0x38000000)
+// Benchmate's buddy is a small solar lantern: a rounded box of sunny plastic, a dark visor with
+// two glowing eyes, short arms, and a solar cell on a stalk. The mood numbers of [BuddyShape] move
+// the same parts: the box squashes, dents and leans, the arms sit where the lobes would, and the
+// eye lids follow the ring cut.
+internal val BuddyBody = Color(0xFFFFC531)
+private val BuddyLine = Color(0xFF10302A)
+private val Visor = Color(0xFF10302A)
+private val Glow = Color(0xFFFFF1B8)
+private val Cell = Color(0xFF2550D9)
+private val CellLine = Color(0xFF9DB3FF)
+internal val BellyInk = Color(0xFF10302A)
+private val Shadow = Color(0x30000000)
 
 private const val CENTER_X = 120f
-
-// A fixed bump per point keeps the body irregular, and always the same individual.
-private val Lumps =
-    floatArrayOf(0.015f, -0.01f, 0.012f, -0.008f, 0.01f, -0.015f, 0.008f, 0.01f, -0.012f, 0.005f, 0.015f, -0.01f)
-
-private const val EDGE_GROW = 5f
-private const val LOBE_RX = 24f
-private const val LOBE_RY = 18f
-private const val EYE_POINTS = 44
-private const val LEFT_EYE_X = 96f
-private const val RIGHT_EYE_X = 144f
-private const val LEFT_EYE_R = 21f
-private const val RIGHT_EYE_R = 27f
-private const val RING_FRACTION = 0.3f
-private const val PUPIL_TILT = -16f
+private const val BODY_POINTS = 32
+private const val SQUIRCLE = 0.55f
+private const val LINE = 5f
+private const val ARM_R = 13f
+private const val STALK = 26f
+private const val CELL_W = 46f
+private const val CELL_H = 16f
+private const val CELL_TILT = -8f
+private const val EYE_RX = 9f
+private const val EYE_RY = 12f
 private const val DEG = (PI / 180).toFloat()
 
 /** What moves on top of the shape every frame. */
@@ -81,22 +80,20 @@ private fun DrawScope.drawBuddyInDesignBox(
     p: BuddyShape,
     frame: BuddyFrame,
 ) {
-    val lowest =
-        max(
-            p.cy + p.ry * p.bottom,
-            max(lobeCenter(p, p.leftAngle).y, lobeCenter(p, p.rightAngle).y) + LOBE_RY * p.lobeSize,
-        )
-    val shadowRx = p.rx * (1 + p.spread) * 1.08f
-    drawOval(Shadow, Offset(CENTER_X - shadowRx, lowest + 4f - 7f), Size(shadowRx * 2, 14f))
+    val lowest = p.cy + p.ry * p.bottom
+    val shadowRx = p.rx * (1 + p.spread) * 1.05f
+    drawOval(Shadow, Offset(CENTER_X - shadowRx, lowest + 4f - 6f), Size(shadowRx * 2, 12f))
 
-    drawPath(mass(p, EDGE_GROW), BuddyEdge)
-    drawPath(mass(p, 0f), BuddyOrange)
+    drawCell(p)
+    drawArm(p, p.leftAngle)
+    drawArm(p, p.rightAngle)
+    val body = bodyPath(p)
+    drawPath(body, BuddyBody)
+    drawPath(body, BuddyLine, style = Stroke(LINE, join = StrokeJoin.Round))
 
-    val eyeY = p.cy - p.ry * 0.14f * p.top + p.dent * 0.35f
-    drawEye(Offset(LEFT_EYE_X, eyeY + 5f), LEFT_EYE_R, LeftRing, p, outerSign = -1f, blink = frame.blink)
-    drawEye(Offset(RIGHT_EYE_X, eyeY - 1f), RIGHT_EYE_R, RightRing, p, outerSign = 1f, blink = frame.blink)
+    drawVisor(p, frame.blink)
 
-    val bellyCenter = Offset(CENTER_X, p.cy + p.ry * 0.62f * p.bottom)
+    val bellyCenter = Offset(CENTER_X + p.lean * 0.2f, p.cy + p.ry * 0.56f * p.bottom)
     when (frame.belly) {
         BellyGlyph.Check -> drawBellyCheck(bellyCenter)
         is BellyGlyph.Sign ->
@@ -107,37 +104,27 @@ private fun DrawScope.drawBuddyInDesignBox(
     }
     if (frame.sparkles || p.happy > 0.5f) {
         drawSparkle(Offset(42f, 66f), 14f)
-        drawSparkle(Offset(200f, 47f), 10f)
+        drawSparkle(Offset(206f, 70f), 10f)
     }
     if (frame.sweat) drawSweat(Offset(CENTER_X + p.rx * 0.95f, p.cy - p.ry * 0.75f))
 }
 
-/** Body and both lobes as one silhouette, grown by [grow] for the painted edge. */
-private fun mass(
-    p: BuddyShape,
-    grow: Float,
-): Path {
-    val body = bodyPath(p.copy(rx = p.rx + grow, ry = p.ry + grow))
-    val withLeft = Path().apply { op(body, lobe(p, p.leftAngle, grow), PathOperation.Union) }
-    return Path().apply { op(withLeft, lobe(p, p.rightAngle, grow), PathOperation.Union) }
-}
-
-/** A closed Catmull-Rom curve through 12 bumped points around the body. */
+/** A rounded box (a squircle) that squashes, spreads at the bottom, leans and dents at the top. */
 private fun bodyPath(p: BuddyShape): Path {
-    val n = Lumps.size
     val points =
-        List(n) { i ->
-            val t = i.toFloat() / n * 2 * PI.toFloat() - PI.toFloat() / 2
+        List(BODY_POINTS) { i ->
+            val t = i.toFloat() / BODY_POINTS * 2 * PI.toFloat() - PI.toFloat() / 2
             val s = sin(t)
             val c = cos(t)
-            val k = 1 + Lumps[i]
-            var x = CENTER_X + c * p.rx * k * (1 + if (s > 0) p.spread * s else 0f) + if (s < 0) p.lean * -s else 0f
-            var y = p.cy + s * p.ry * k * if (s > 0) p.bottom else p.top
-            if (i == 0) y += p.dent
-            if (i == 1 || i == n - 1) y += p.dent * 0.35f
-            x = x.coerceIn(0f, BuddyDesignSize.width)
+            val sx = sign(c) * abs(c).pow(SQUIRCLE)
+            val sy = sign(s) * abs(s).pow(SQUIRCLE)
+            var x = CENTER_X + sx * p.rx * (1 + if (s > 0) p.spread * s else 0f) + if (s < 0) p.lean * -s else 0f
+            var y = p.cy + sy * p.ry * if (s > 0) p.bottom else p.top
+            if (s < 0) y += p.dent * (1 - abs(c)).pow(2)
+            x = x.coerceIn(LINE, BuddyDesignSize.width - LINE)
             Offset(x, y)
         }
+    val n = points.size
     return Path().apply {
         moveTo(points[0].x, points[0].y)
         for (i in 0 until n) {
@@ -158,83 +145,81 @@ private fun bodyPath(p: BuddyShape): Path {
     }
 }
 
-private fun lobeCenter(
-    p: BuddyShape,
-    degrees: Float,
-) = Offset(
-    CENTER_X + cos(degrees * DEG) * p.rx * p.lobeDistance,
-    p.cy + sin(degrees * DEG) * p.ry * p.lobeDistance,
-)
-
-/** A flipper: an ellipse sitting on the body at [degrees], turned to follow the outline. */
-private fun lobe(
-    p: BuddyShape,
-    degrees: Float,
-    grow: Float,
-): Path {
-    val rx = LOBE_RX * p.lobeSize + grow
-    val ry = LOBE_RY * p.lobeSize + grow
-    return Path().apply {
-        addOval(Rect(-rx, -ry, rx, ry))
-        transform(Matrix().apply { rotateZ(degrees) })
-        translate(lobeCenter(p, degrees))
+/** The solar cell on its stalk, on top of the box; it follows the lean and the dent. */
+private fun DrawScope.drawCell(p: BuddyShape) {
+    val base = Offset(CENTER_X + p.lean, p.cy - p.ry * p.top + p.dent + LINE)
+    val tip = base - Offset(0f, STALK)
+    drawLine(BuddyLine, base, tip, LINE, cap = StrokeCap.Round)
+    rotate(CELL_TILT + p.lean * 0.8f, tip) {
+        val topLeft = tip - Offset(CELL_W / 2, CELL_H)
+        drawRoundRect(Cell, topLeft, Size(CELL_W, CELL_H), CornerRadius(3f))
+        for (k in 1 until 3) {
+            val x = topLeft.x + CELL_W * k / 3
+            drawLine(CellLine, Offset(x, topLeft.y + 2f), Offset(x, topLeft.y + CELL_H - 2f), 1.5f)
+        }
+        drawRoundRect(BuddyLine, topLeft, Size(CELL_W, CELL_H), CornerRadius(3f), style = Stroke(3.5f))
     }
 }
 
-/**
- * The eye outline: a circle whose top is cut by a slanted line, so the ring follows the cut.
- * [outerSign] says which side is the outer one (-1 left eye, 1 right eye).
- */
-private fun eyePath(
-    center: Offset,
-    r: Float,
-    cut: Float,
-    slope: Float,
-    outerSign: Float,
-): Path =
-    Path().apply {
-        for (i in 0 until EYE_POINTS) {
-            val t = i.toFloat() / EYE_POINTS * 2 * PI.toFloat()
-            val x = center.x + cos(t) * r
-            var y = center.y + sin(t) * r
-            val outer = (x - center.x) / r * outerSign
-            val line = center.y - r + cut * 2 * r + slope * r * 0.55f * outer
-            if (y < line) y = line
-            if (i == 0) moveTo(x, y) else lineTo(x, y)
-        }
-        close()
-    }
-
-private fun DrawScope.drawEye(
-    center: Offset,
-    r: Float,
-    ring: Color,
+/** A short round arm where the mood puts it (the lobe angle), half hidden behind the box. */
+private fun DrawScope.drawArm(
     p: BuddyShape,
-    outerSign: Float,
+    degrees: Float,
+) {
+    val r = ARM_R * p.lobeSize
+    val reach = p.lobeDistance * 1.2f
+    val center =
+        Offset(
+            CENTER_X + cos(degrees * DEG) * p.rx * reach,
+            p.cy + sin(degrees * DEG) * p.ry * reach,
+        )
+    drawCircle(BuddyBody, r, center)
+    drawCircle(BuddyLine, r, center, style = Stroke(LINE * 0.8f))
+}
+
+/** The dark visor across the face and the two glowing eyes in it, with lids that follow the cut. */
+private fun DrawScope.drawVisor(
+    p: BuddyShape,
     blink: Float,
 ) {
-    val blinking = blink > p.cut
+    val w = p.rx * 1.36f
+    val h = p.ry * 0.62f
+    val center = Offset(CENTER_X + p.lean * 0.45f, p.cy - p.ry * 0.2f * p.top + p.dent * 0.4f)
+    val topLeft = center - Offset(w / 2, h / 2)
+    drawRoundRect(Visor, topLeft, Size(w, h), CornerRadius(h * 0.42f))
     val cut = max(p.cut, blink)
-    val outline = eyePath(center, r, cut, if (blinking) 0f else p.slope, outerSign)
-    drawPath(outline, Sclera)
-    if (p.happy > 0.5f) {
-        val arc =
-            Path().apply {
-                moveTo(center.x - r * 0.45f, center.y + r * 0.22f)
-                quadraticTo(center.x, center.y - r * 0.6f, center.x + r * 0.45f, center.y + r * 0.22f)
-            }
-        drawPath(arc, Pupil, style = Stroke(r * 0.24f, cap = StrokeCap.Round))
-    } else {
-        val gx = p.gazeX * r * 0.3f
-        val gy = p.gazeY * r * 0.3f + cut * r * 0.55f
-        val pupilCenter = Offset(center.x + gx, center.y + gy + r * 0.1f)
-        clipPath(outline) {
-            rotate(PUPIL_TILT, pupilCenter) {
-                val prx = r * 0.6f * p.pupil
-                val pry = r * 0.46f * p.pupil
-                drawOval(Pupil, pupilCenter - Offset(prx, pry), Size(prx * 2, pry * 2))
+    val slope = if (blink > p.cut) 0f else p.slope
+    listOf(-1f, 1f).forEach { side ->
+        val eye =
+            Offset(
+                center.x + side * w * 0.24f + p.gazeX * EYE_RX * 0.6f,
+                center.y + p.gazeY * EYE_RY * 0.35f,
+            )
+        val rx = EYE_RX * p.pupil
+        val ry = EYE_RY * p.pupil
+        if (p.happy > 0.5f) {
+            val arc =
+                Path().apply {
+                    moveTo(eye.x - rx, eye.y + ry * 0.35f)
+                    quadraticTo(eye.x, eye.y - ry * 1.1f, eye.x + rx, eye.y + ry * 0.35f)
+                }
+            drawPath(arc, Glow, style = Stroke(5f, cap = StrokeCap.Round))
+        } else {
+            drawOval(Glow, eye - Offset(rx, ry), Size(rx * 2, ry * 2))
+            if (cut > 0f) {
+                // The lid: visor color from above down to a slanted line; the outer side drops with a positive slope.
+                val lidY = eye.y - ry + cut * 2 * ry
+                val tilt = slope * ry * 0.6f
+                val lid =
+                    Path().apply {
+                        moveTo(eye.x - rx - 2f, eye.y - ry - 2f)
+                        lineTo(eye.x + rx + 2f, eye.y - ry - 2f)
+                        lineTo(eye.x + rx + 2f, lidY + tilt * side)
+                        lineTo(eye.x - rx - 2f, lidY - tilt * side)
+                        close()
+                    }
+                drawPath(lid, Visor)
             }
         }
     }
-    drawPath(outline, ring, style = Stroke(r * RING_FRACTION, join = StrokeJoin.Round))
 }

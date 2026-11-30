@@ -5,10 +5,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
+import io.github.me7aben.knack.engine.Mode
 import io.github.me7aben.knack.engine.PracticeState
 import io.github.me7aben.knack.model.Procedure
 import io.github.me7aben.knack.resources.Res
@@ -21,6 +26,7 @@ import io.github.me7aben.knack.scoring.Scoring
 import io.github.me7aben.knack.ui.catalog.KitCard
 import io.github.me7aben.knack.ui.feedback.rememberFeedback
 import io.github.me7aben.knack.ui.kit.KitState
+import io.github.me7aben.knack.ui.kit.isFromTeacher
 import io.github.me7aben.knack.ui.practice.PracticeScreen
 import io.github.me7aben.knack.ui.practice.PracticeSession
 import io.github.me7aben.knack.ui.practice.contentLanguage
@@ -28,6 +34,7 @@ import io.github.me7aben.knack.ui.result.CriticalNote
 import io.github.me7aben.knack.ui.result.ResultScreen
 import io.github.me7aben.knack.ui.theme.BenchPanel
 import io.github.me7aben.knack.ui.theme.KnackTheme
+import kotlinx.coroutines.flow.distinctUntilChangedBy
 import org.jetbrains.compose.resources.stringResource
 import kotlin.time.TimeSource
 
@@ -41,6 +48,7 @@ internal fun KitState.Ready.card(): KitCard {
         steps = procedure.steps.size,
         criticalSteps = procedure.steps.count { it.critical },
         art = kit.art,
+        fromTeacher = isFromTeacher,
     )
 }
 
@@ -68,7 +76,11 @@ fun KitNotices(kits: List<KitState>?) {
     }
 }
 
-/** A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen). */
+/**
+ * A practice of a ready kit. The session lives as long as this [screen] (a retry is a new screen).
+ * [onFinished] gets the final state once, before the result replaces the practice; [onProgress] gets
+ * the state at the start and whenever a step ends or an answer is wrong.
+ */
 @Composable
 internal fun PracticeRoute(
     screen: Screen.Practice,
@@ -77,13 +89,28 @@ internal fun PracticeRoute(
     onMuteChange: (Boolean) -> Unit,
     backStack: BackStack,
     modifier: Modifier = Modifier,
+    onFinished: (PracticeState) -> Unit = {},
+    onProgress: (PracticeState) -> Unit = {},
 ) {
     val feedback = rememberFeedback()
     val session =
         remember(screen) {
             val origin = TimeSource.Monotonic.markNow()
-            PracticeSession(ready.procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
+            // A drill is the same kit cut down to one step, so the engine and scoring stay untouched.
+            val procedure =
+                screen.onlyStep
+                    ?.let { id ->
+                        ready.procedure.copy(steps = ready.procedure.steps.filter { it.id == id })
+                    }?.takeIf { it.steps.isNotEmpty() }
+                    ?: ready.procedure
+            PracticeSession(procedure, screen.mode, { origin.elapsedNow().inWholeMilliseconds }, feedback)
         }
+    val currentOnProgress by rememberUpdatedState(onProgress)
+    LaunchedEffect(session) {
+        snapshotFlow { session.state }
+            .distinctUntilChangedBy { it.results.size to it.currentErrors }
+            .collect { currentOnProgress(it) }
+    }
     PracticeScreen(
         session = session,
         kit = ready.kit,
@@ -92,6 +119,7 @@ internal fun PracticeRoute(
         onMuteChange = onMuteChange,
         onClose = { backStack.pop() },
         onFinished = {
+            onFinished(session.state)
             backStack.replaceTop(
                 Screen.Result(screen.kitId, screen.mode, screen.attempt, session.state),
             )
@@ -114,8 +142,13 @@ internal fun ResultRoute(
         procedureTitle = procedure.title.forLanguage(language),
         score = Scoring.score(screen.state),
         stepTitles = procedure.steps.map { it.instruction.forLanguage(language) },
+        // After a critical error the button offers that step alone, in practice mode, with hints.
         onPracticeAgain = {
-            backStack.replaceTop(Screen.Practice(screen.kitId, screen.mode, screen.attempt + 1))
+            val again =
+                criticalStepId(screen.state)
+                    ?.let { Screen.Practice(screen.kitId, Mode.Practice, screen.attempt + 1, onlyStep = it) }
+                    ?: Screen.Practice(screen.kitId, screen.mode, screen.attempt + 1)
+            backStack.replaceTop(again)
         },
         onBack = backStack::reset,
         modifier = modifier.testTag("result"),
@@ -123,6 +156,9 @@ internal fun ResultRoute(
         criticalNote = criticalNote(screen.state, procedure, language),
     )
 }
+
+/** The step whose critical error ended [state], or null. */
+private fun criticalStepId(state: PracticeState): String? = state.results.firstOrNull { it.criticalError }?.stepId
 
 /** What the first critical mistake was, in the package's words when the step has a hint. */
 @Composable
